@@ -313,7 +313,7 @@
     }
     .timeline-inner { position: relative; min-height: 100%; }
     .ruler {
-      height: 20px;
+      height: 22px;
       border-bottom: 1px solid var(--border);
       position: sticky;
       top: 0;
@@ -329,6 +329,24 @@
       border-left: 1px solid rgba(255, 255, 255, 0.16);
       padding-left: 4px;
       height: 11px;
+    }
+    .beat-pin {
+      position: absolute;
+      bottom: 2px;
+      width: 9px;
+      height: 9px;
+      background: var(--danger);
+      border: 1.5px solid #ffffff;
+      border-radius: 50%;
+      transform: translateX(-50%);
+      cursor: pointer;
+      z-index: 12;
+      box-shadow: 0 0 8px rgba(244, 63, 94, 0.85);
+    }
+    .beat-pin.active {
+      background: var(--cyan);
+      transform: translateX(-50%) scale(1.3);
+      box-shadow: 0 0 10px var(--cyan);
     }
     .track-lane {
       height: 30px;
@@ -374,6 +392,22 @@
       box-shadow: 0 0 0 1px var(--cyan), 0 0 12px rgba(0, 240, 255, 0.55);
       z-index: 5;
     }
+    .waveform-strip {
+      position: absolute;
+      inset: 2px 4px;
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      opacity: 0.34;
+      pointer-events: none;
+      z-index: 1;
+    }
+    .waveform-strip span {
+      flex: 1;
+      min-width: 2px;
+      background: #022c22;
+      border-radius: 2px;
+    }
     .clip-fx-badge {
       font-size: 0.55rem;
       font-weight: 900;
@@ -384,6 +418,8 @@
       border: 1px solid rgba(0, 240, 255, 0.45);
       pointer-events: none;
       flex-shrink: 0;
+      position: relative;
+      z-index: 2;
     }
 
     /* Keyframe Diamond Marker on Clip */
@@ -490,6 +526,15 @@
       color: var(--cyan);
       fill: rgba(0, 240, 255, 0.25);
     }
+    .tool-item.beat-active {
+      background: rgba(244, 63, 94, 0.16);
+      border-color: rgba(244, 63, 94, 0.5);
+      color: #fda4af;
+    }
+    .tool-item.beat-active svg.ico {
+      color: var(--danger);
+      fill: rgba(244, 63, 94, 0.25);
+    }
     .tool-item.danger { color: #fda4af; }
     .tool-item.danger svg.ico { color: var(--danger); }
 
@@ -548,6 +593,44 @@
       font-size: 0.8rem;
       font-weight: 600;
       cursor: pointer;
+    }
+
+    /* Voiceover Recorder Ring */
+    .vo-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 18px 12px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      margin-bottom: 12px;
+    }
+    .vo-mic-ring {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: rgba(244, 63, 94, 0.14);
+      border: 2px solid var(--danger);
+      color: var(--danger);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+      transition: 0.2s ease;
+    }
+    .vo-mic-ring.recording {
+      background: var(--danger);
+      color: #ffffff;
+      box-shadow: 0 0 24px rgba(244, 63, 94, 0.75);
+      transform: scale(1.06);
+    }
+    .vo-timer {
+      font-family: ui-monospace, monospace;
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--text-main);
+      letter-spacing: 1px;
     }
 
     /* Effects & Color Studio Modal Controls */
@@ -726,7 +809,7 @@
   <section class="inspector-bar" id="inspectorBar">
     <div class="inspector-hint">
       <svg class="ico" style="width:14px;height:14px;color:var(--cyan)" viewBox="0 0 24 24"><polygon points="12 2 22 12 12 22 2 12 12 2"/></svg>
-      <span>แตะเลือกคลิปบนไทม์ไลน์เพื่อปรับแต่ง ปัก Keyframe หรือใส่เอฟเฟกต์</span>
+      <span>แตะเลือกคลิปบนไทม์ไลน์ หรือกด "มาร์กจังหวะ" เพื่อปักจุดตามเพลง</span>
     </div>
   </section>
 
@@ -759,6 +842,22 @@
       <span>ข้อความ</span>
     </button>
 
+    <label class="tool-item">
+      <svg class="ico" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+      <span>+ เพลง</span>
+      <input type="file" accept="audio/*" hidden onchange="Timeline.importAudio(event)" />
+    </label>
+
+    <button type="button" class="tool-item" id="beatToggleBtn" onclick="AudioEngine.toggleBeat()">
+      <svg class="ico" viewBox="0 0 24 24"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+      <span>มาร์กจังหวะ</span>
+    </button>
+
+    <button type="button" class="tool-item" onclick="AudioEngine.openVoiceoverModal()">
+      <svg class="ico" viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+      <span>อัดเสียง</span>
+    </button>
+
     <button type="button" class="tool-item" onclick="Effects.openModal('color')">
       <svg class="ico" viewBox="0 0 24 24"><path d="M12 2l2.4 7.4L22 12l-7.6 2.6L12 22l-2.4-7.4L2 12l7.6-2.6L12 2z"/></svg>
       <span>เอฟเฟกต์</span>
@@ -779,12 +878,6 @@
       <span>แบ่งฉาก</span>
     </button>
 
-    <label class="tool-item">
-      <svg class="ico" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
-      <span>+ เพลง</span>
-      <input type="file" accept="audio/*" hidden onchange="Timeline.importAudio(event)" />
-    </label>
-
     <button type="button" class="tool-item" onclick="Timeline.freezeClip()">
       <svg class="ico" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
       <span>หยุดภาพ</span>
@@ -800,6 +893,27 @@
       <span>ลบ</span>
     </button>
   </nav>
+
+  <!-- Modal อัดเสียงพากย์ (Voiceover Studio) -->
+  <div id="voiceoverModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <h3>
+        <svg class="ico" style="color:var(--danger)" viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+        อัดเสียงพากย์ลงไทม์ไลน์
+      </h3>
+      <div class="vo-stage">
+        <div class="vo-mic-ring" id="voMicRing">
+          <svg class="ico" style="width:28px;height:28px" viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+        </div>
+        <div class="vo-timer" id="voTimerText">00:00.0</div>
+        <p style="font-size:0.72rem; color:var(--text-sub); margin-top:6px;">จะเริ่มวางบนแทร็ก Audio ที่ตำแหน่ง <b id="voStartTimeLabel" style="color:var(--cyan);">0.0s</b></p>
+      </div>
+      <div class="modal-actions" style="justify-content:space-between;">
+        <button type="button" class="btn-outline" onclick="AudioEngine.closeVoiceoverModal()">ยกเลิก</button>
+        <button type="button" class="btn-export" id="voRecordBtn" style="background:linear-gradient(135deg,#f43f5e,#e11d48);color:#fff;" onclick="AudioEngine.toggleRecording()">เริ่มอัดเสียง</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Modal ปรับสี เอฟเฟกต์ และลบฉากเขียว -->
   <div id="effectsModal" class="modal-backdrop hidden">
@@ -875,6 +989,7 @@
   <div id="toastContainer" class="toast-container"></div>
 
   <script src="js/store.js"></script>
+  <script src="js/audio.js"></script>
   <script src="js/animation.js"></script>
   <script src="js/effects.js"></script>
   <script src="js/renderer.js"></script>

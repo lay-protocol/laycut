@@ -51,27 +51,28 @@
 
     /* Top Studio Header */
     .studio-header {
-      height: 52px;
+      height: 46px;
       background: var(--bg-panel);
       border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 12px;
+      padding: 0 10px;
       z-index: 20;
+      flex-shrink: 0;
     }
     .header-left, .header-right {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
     }
     .icon-btn {
-      width: 34px;
-      height: 34px;
+      width: 32px;
+      height: 32px;
       background: var(--bg-surface);
       border: 1px solid var(--border);
       color: var(--text-main);
-      border-radius: 9px;
+      border-radius: 8px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -87,7 +88,7 @@
       padding-left: 2px;
     }
     .proj-name {
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       font-weight: 700;
       color: var(--text-main);
       white-space: nowrap;
@@ -95,80 +96,81 @@
       text-overflow: ellipsis;
     }
     .proj-spec {
-      font-size: 0.64rem;
+      font-size: 0.62rem;
       color: var(--cyan);
       font-weight: 700;
       letter-spacing: 0.4px;
     }
     .btn-export {
-      height: 34px;
+      height: 32px;
       background: linear-gradient(135deg, var(--cyan), #2563eb);
       color: #020617;
       border: none;
-      padding: 0 13px;
-      border-radius: 9px;
+      padding: 0 12px;
+      border-radius: 8px;
       font-weight: 800;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       letter-spacing: 0.3px;
       display: flex;
       align-items: center;
       gap: 5px;
       cursor: pointer;
-      box-shadow: 0 4px 16px rgba(0, 240, 255, 0.22);
+      box-shadow: 0 4px 14px rgba(0, 240, 255, 0.22);
     }
     .btn-export:active { transform: scale(0.95); }
 
-    /* Preview Canvas Stage */
+    /* Expanded Preview Canvas Stage */
     .preview-stage {
       flex: 1;
-      min-height: 34%;
+      min-height: 0;
       background: radial-gradient(circle at 50% 45%, rgba(0, 240, 255, 0.05) 0%, transparent 65%), #050608;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 10px 12px 4px;
+      padding: 6px 8px 2px;
       position: relative;
     }
     .canvas-frame {
       flex: 1;
       width: 100%;
+      min-height: 0;
       display: flex;
       align-items: center;
       justify-content: center;
       overflow: hidden;
     }
     canvas#previewCanvas {
-      background: #000;
-      border-radius: 6px;
-      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(255, 255, 255, 0.09);
-      max-width: 100%;
-      max-height: 100%;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.85));
     }
 
     /* Transport Controls */
     .transport-bar {
       width: 100%;
-      height: 42px;
+      height: 36px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       padding: 0 4px;
+      flex-shrink: 0;
     }
     .timecode {
       font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
-      font-size: 0.74rem;
+      font-size: 0.72rem;
       font-weight: 600;
       color: var(--text-main);
       background: var(--bg-surface);
       border: 1px solid var(--border);
-      padding: 4px 9px;
+      padding: 3px 8px;
       border-radius: 7px;
     }
     .timecode span { color: var(--text-dim); font-weight: 400; }
     .play-trigger {
-      width: 36px;
-      height: 36px;
+      width: 34px;
+      height: 34px;
       border-radius: 50%;
       background: #ffffff;
       color: #050608;
@@ -177,62 +179,64 @@
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      box-shadow: 0 0 18px rgba(255, 255, 255, 0.22);
+      box-shadow: 0 0 16px rgba(255, 255, 255, 0.22);
       transition: 0.15s ease;
     }
     .play-trigger:active { transform: scale(0.92); }
-    .zoom-controls { display: flex; align-items: center; gap: 5px; }
+    .zoom-controls { display: flex; align-items: center; gap: 4px; }
     .zoom-btn {
-      width: 30px;
-      height: 30px;
+      width: 28px;
+      height: 28px;
       background: var(--bg-surface);
       border: 1px solid var(--border);
       color: var(--text-sub);
-      border-radius: 8px;
+      border-radius: 7px;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
     }
-    .zoom-btn:active { color: var(--cyan); border-color: var(--cyan); }
+    .zoom-btn:active, .zoom-btn.active { color: var(--cyan); border-color: var(--cyan); background: var(--cyan-dim); }
 
     /* Property Inspector Bar */
     .inspector-bar {
-      min-height: 50px;
+      height: 42px;
       background: var(--bg-panel);
       border-top: 1px solid var(--border);
       border-bottom: 1px solid var(--border);
-      padding: 6px 12px;
+      padding: 4px 10px;
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
       overflow-x: auto;
       scrollbar-width: none;
+      flex-shrink: 0;
     }
     .inspector-bar::-webkit-scrollbar { display: none; }
     .inspector-hint {
       display: flex;
       align-items: center;
-      gap: 7px;
-      font-size: 0.74rem;
+      gap: 6px;
+      font-size: 0.72rem;
       color: var(--text-dim);
+      white-space: nowrap;
     }
     .prop-chip {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
       background: var(--bg-surface);
       border: 1px solid var(--border);
-      padding: 6px 11px;
-      border-radius: 9px;
-      font-size: 0.72rem;
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 0.7rem;
       font-weight: 600;
       color: var(--text-sub);
       white-space: nowrap;
     }
     .prop-chip input[type="range"] {
       -webkit-appearance: none;
-      width: 74px;
+      width: 72px;
       height: 4px;
       background: rgba(255, 255, 255, 0.14);
       border-radius: 4px;
@@ -251,16 +255,16 @@
       background: var(--bg-input);
       border: 1px solid var(--border-strong);
       color: #fff;
-      padding: 4px 8px;
+      padding: 3px 8px;
       border-radius: 6px;
-      font-size: 0.76rem;
-      width: 125px;
+      font-size: 0.75rem;
+      width: 120px;
       outline: none;
     }
     .prop-chip input[type="text"]:focus { border-color: var(--cyan); }
     .prop-chip input[type="color"] {
-      width: 22px;
-      height: 22px;
+      width: 20px;
+      height: 20px;
       border: 1px solid var(--border-strong);
       border-radius: 5px;
       background: transparent;
@@ -268,69 +272,70 @@
       padding: 0;
     }
 
-    /* Multi-Track Timeline */
+    /* Compact Multi-Track Timeline */
     .timeline-container {
-      height: 215px;
+      height: 162px;
       background: #08090e;
       position: relative;
       overflow-x: auto;
       overflow-y: auto;
-      padding: 0 50vw 18px 50vw;
+      padding: 0 50vw 10px 50vw;
+      flex-shrink: 0;
+      transition: height 0.2s ease;
     }
     .timeline-inner { position: relative; min-height: 100%; }
     .ruler {
-      height: 24px;
+      height: 20px;
       border-bottom: 1px solid var(--border);
       position: sticky;
       top: 0;
       background: #0b0d14;
       z-index: 10;
       font-family: ui-monospace, monospace;
-      font-size: 0.62rem;
+      font-size: 0.6rem;
       color: var(--text-dim);
     }
     .ruler-tick {
       position: absolute;
-      top: 5px;
+      top: 4px;
       border-left: 1px solid rgba(255, 255, 255, 0.16);
       padding-left: 4px;
-      height: 13px;
+      height: 11px;
     }
     .track-lane {
-      height: 40px;
+      height: 30px;
       background: rgba(255, 255, 255, 0.02);
-      border-radius: 8px;
-      margin-top: 6px;
+      border-radius: 7px;
+      margin-top: 4px;
       position: relative;
       border: 1px solid rgba(255, 255, 255, 0.035);
     }
     .track-badge {
       position: sticky;
       left: 8px;
-      top: 3px;
-      font-size: 0.58rem;
+      top: 2px;
+      font-size: 0.54rem;
       font-weight: 700;
-      letter-spacing: 0.6px;
-      color: rgba(255, 255, 255, 0.26);
+      letter-spacing: 0.5px;
+      color: rgba(255, 255, 255, 0.25);
       pointer-events: none;
       text-transform: uppercase;
     }
     .clip-block {
       position: absolute;
-      top: 2px;
-      height: 34px;
-      border-radius: 7px;
-      padding: 0 9px;
+      top: 1.5px;
+      height: 25px;
+      border-radius: 6px;
+      padding: 0 8px;
       display: flex;
       align-items: center;
-      gap: 5px;
-      font-size: 0.71rem;
+      gap: 4px;
+      font-size: 0.68rem;
       font-weight: 700;
       white-space: nowrap;
       overflow: hidden;
       cursor: pointer;
       border: 1.5px solid rgba(255, 255, 255, 0.15);
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
     }
     .clip-block.main { background: linear-gradient(135deg, #1e40af, #2563eb); color: #fff; }
     .clip-block.overlay { background: linear-gradient(135deg, #0e7490, #06b6d4); color: #020617; }
@@ -338,7 +343,7 @@
     .clip-block.audio { background: linear-gradient(135deg, #047857, #10b981); color: #020617; }
     .clip-block.selected {
       border: 2px solid #ffffff;
-      box-shadow: 0 0 0 1px var(--cyan), 0 0 14px rgba(0, 240, 255, 0.55);
+      box-shadow: 0 0 0 1px var(--cyan), 0 0 12px rgba(0, 240, 255, 0.55);
       z-index: 5;
     }
 
@@ -346,8 +351,8 @@
     .playhead-needle {
       position: fixed;
       left: 50%;
-      bottom: 66px;
-      height: 215px;
+      bottom: 58px;
+      height: 162px;
       width: 2px;
       background: #ffffff;
       z-index: 15;
@@ -367,9 +372,15 @@
       box-shadow: 0 0 8px var(--cyan);
     }
 
+    /* Cinema / Fullscreen Preview Toggle State */
+    body.preview-expanded .timeline-container,
+    body.preview-expanded .playhead-needle {
+      display: none;
+    }
+
     /* Pro Bottom Vector Toolbar */
     .bottom-toolbar {
-      height: 66px;
+      height: 58px;
       background: var(--bg-panel);
       border-top: 1px solid var(--border);
       display: flex;
@@ -379,28 +390,29 @@
       overflow-x: auto;
       scrollbar-width: none;
       z-index: 20;
+      flex-shrink: 0;
     }
     .bottom-toolbar::-webkit-scrollbar { display: none; }
     .tool-item {
       background: transparent;
       border: 1px solid transparent;
       color: var(--text-sub);
-      min-width: 64px;
-      height: 52px;
-      border-radius: 11px;
+      min-width: 62px;
+      height: 46px;
+      border-radius: 10px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 5px;
-      font-size: 0.66rem;
+      gap: 4px;
+      font-size: 0.64rem;
       font-weight: 600;
       cursor: pointer;
       transition: 0.14s ease;
     }
     .tool-item svg.ico {
-      width: 19px;
-      height: 19px;
+      width: 18px;
+      height: 18px;
       color: var(--text-main);
       transition: 0.14s ease;
     }
@@ -472,7 +484,7 @@
     }
 
     /* Toast */
-    .toast-container { position: fixed; top: 60px; left: 50%; transform: translateX(-50%); z-index: 100; pointer-events: none; }
+    .toast-container { position: fixed; top: 54px; left: 50%; transform: translateX(-50%); z-index: 100; pointer-events: none; }
     .toast {
       background: rgba(15, 18, 26, 0.96);
       border: 1px solid rgba(0, 240, 255, 0.45);
@@ -507,7 +519,7 @@
         <svg class="ico" viewBox="0 0 24 24"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7"/></svg>
       </button>
       <button class="btn-export" onclick="openExportPreviewModal()">
-        <svg class="ico" style="width:15px;height:15px;stroke-width:2.3" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <svg class="ico" style="width:14px;height:14px;stroke-width:2.3" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
         Export 4K
       </button>
     </div>
@@ -520,14 +532,17 @@
     <div class="transport-bar">
       <div class="timecode"><b id="curTimeText">00:00.0</b> <span>/ <span id="totTimeText">00:10.0</span></span></div>
       <button class="play-trigger" id="playBtn" onclick="Timeline.togglePlay()">
-        <svg class="ico" style="width:16px;height:16px;fill:currentColor;stroke:none;margin-left:2px" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        <svg class="ico" style="width:15px;height:15px;fill:currentColor;stroke:none;margin-left:2px" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
       </button>
       <div class="zoom-controls">
         <button class="zoom-btn" title="ย่อไทม์ไลน์" onclick="Timeline.zoom(-15)">
-          <svg class="ico" style="width:15px;height:15px" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+          <svg class="ico" style="width:14px;height:14px" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
         </button>
         <button class="zoom-btn" title="ขยายไทม์ไลน์" onclick="Timeline.zoom(15)">
-          <svg class="ico" style="width:15px;height:15px" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+          <svg class="ico" style="width:14px;height:14px" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+        </button>
+        <button class="zoom-btn" id="expandStageBtn" title="ขยายจอดูเต็มตา" onclick="toggleExpandPreview()">
+          <svg class="ico" style="width:14px;height:14px" viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
         </button>
       </div>
     </div>
@@ -535,8 +550,8 @@
 
   <section class="inspector-bar" id="inspectorBar">
     <div class="inspector-hint">
-      <svg class="ico" style="width:15px;height:15px;color:var(--cyan)" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-      <span>แตะเลือกคลิปบนไทม์ไลน์เพื่อปรับแต่ง หรือเพิ่มสื่อจากแถบด้านล่าง</span>
+      <svg class="ico" style="width:14px;height:14px;color:var(--cyan)" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span>แตะเลือกคลิปบนไทม์ไลน์เพื่อปรับแต่ง หรือเพิ่มสื่อด้านล่าง</span>
     </div>
   </section>
 
@@ -627,15 +642,23 @@
   <script src="js/renderer.js"></script>
   <script src="js/timeline.js"></script>
   <script>
-    // แปลงไอคอน Play/Pause เป็น SVG เวกเตอร์คมๆ อัตโนมัติ
     const playBtnEl = document.getElementById('playBtn');
-    const PLAY_SVG = '<svg class="ico" style="width:16px;height:16px;fill:currentColor;stroke:none;margin-left:2px" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>';
-    const PAUSE_SVG = '<svg class="ico" style="width:16px;height:16px;fill:currentColor;stroke:none" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>';
+    const PLAY_SVG = '<svg class="ico" style="width:15px;height:15px;fill:currentColor;stroke:none;margin-left:2px" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>';
+    const PAUSE_SVG = '<svg class="ico" style="width:15px;height:15px;fill:currentColor;stroke:none" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>';
     new MutationObserver(() => {
       const txt = playBtnEl.textContent.trim();
       if (txt === '▶') playBtnEl.innerHTML = PLAY_SVG;
       else if (txt === '⏸') playBtnEl.innerHTML = PAUSE_SVG;
     }).observe(playBtnEl, { childList: true });
+
+    function toggleExpandPreview() {
+      const expanded = document.body.classList.toggle('preview-expanded');
+      const btn = document.getElementById('expandStageBtn');
+      btn.classList.toggle('active', expanded);
+      btn.innerHTML = expanded
+        ? '<svg class="ico" style="width:14px;height:14px" viewBox="0 0 24 24"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>'
+        : '<svg class="ico" style="width:14px;height:14px" viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>';
+    }
   </script>
 </body>
 </html>

@@ -9,6 +9,14 @@ const Renderer = {
     this.canvas.height = h;
     this.render();
   },
+
+  getClipTransform(clip) {
+    if (typeof Animation !== 'undefined' && clip.keyframes && clip.keyframes.length > 0) {
+      return Animation.evaluateTransform(clip, Store.currentTime);
+    }
+    return clip.transform || { x: 0, y: 0, scale: 1, rotation: 0, opacity: 1 };
+  },
+
   render() {
     const { ctx, canvas } = this;
     const t = Store.currentTime;
@@ -18,46 +26,74 @@ const Renderer = {
     const mainClip = Store.clips.find(c => c.track === 'main' && t >= c.start && t < c.start + c.duration);
     if (mainClip) this.drawVisualClip(mainClip);
 
-    Store.clips.filter(c => c.track === 'overlay' && t >= c.start && t < c.start + c.duration).forEach(ov => this.drawVisualClip(ov));
-    Store.clips.filter(c => c.track === 'text' && t >= c.start && t < c.start + c.duration).forEach(tx => this.drawTextClip(tx));
+    Store.clips
+      .filter(c => c.track === 'overlay' && t >= c.start && t < c.start + c.duration)
+      .forEach(ov => this.drawVisualClip(ov));
+
+    Store.clips
+      .filter(c => c.track === 'text' && t >= c.start && t < c.start + c.duration)
+      .forEach(tx => this.drawTextClip(tx));
 
     document.getElementById('curTimeText').textContent = this.formatTime(t);
     document.getElementById('totTimeText').textContent = this.formatTime(Store.totalDuration);
   },
+
   drawVisualClip(clip) {
     if (!clip.el) return;
     const { ctx, canvas } = this;
-    const tr = clip.transform || { x: 0, y: 0, scale: 1, rotation: 0, opacity: 1 };
+    const tr = this.getClipTransform(clip);
     ctx.save();
-    ctx.globalAlpha = tr.opacity ?? 1;
+    ctx.globalAlpha = Math.max(0, Math.min(1, tr.opacity ?? 1));
     ctx.translate(canvas.width / 2 + (tr.x || 0), canvas.height / 2 + (tr.y || 0));
     ctx.rotate(((tr.rotation || 0) * Math.PI) / 180);
 
     const iw = clip.el.videoWidth || clip.el.width || canvas.width;
     const ih = clip.el.videoHeight || clip.el.height || canvas.height;
     const scale = Math.min(canvas.width / iw, canvas.height / ih) * (tr.scale || 1);
-    const dw = iw * scale, dh = ih * scale;
+    const dw = iw * scale;
+    const dh = ih * scale;
     ctx.drawImage(clip.el, -dw / 2, -dh / 2, dw, dh);
 
     if (clip.id === Store.selectedClipId) {
-      ctx.strokeStyle = '#00f0ff'; ctx.lineWidth = 2; ctx.strokeRect(-dw / 2, -dh / 2, dw, dh);
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = '#00f0ff';
+      ctx.lineWidth = 1.8;
+      ctx.strokeRect(-dw / 2, -dh / 2, dw, dh);
     }
     ctx.restore();
   },
+
   drawTextClip(clip) {
     const { ctx, canvas } = this;
-    const tr = clip.transform || { x: 0, y: 0, scale: 1, rotation: 0, opacity: 1 };
+    const tr = this.getClipTransform(clip);
     ctx.save();
-    ctx.globalAlpha = tr.opacity ?? 1;
+    ctx.globalAlpha = Math.max(0, Math.min(1, tr.opacity ?? 1));
     ctx.translate(canvas.width / 2 + (tr.x || 0), canvas.height * 0.78 + (tr.y || 0));
     ctx.rotate(((tr.rotation || 0) * Math.PI) / 180);
     ctx.scale(tr.scale || 1, tr.scale || 1);
-    ctx.font = `800 ${clip.fontSize || 28}px system-ui, sans-serif`;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.lineWidth = 4; ctx.strokeStyle = '#000000'; ctx.strokeText(clip.text, 0, 0);
-    ctx.fillStyle = clip.color || '#ffffff'; ctx.fillText(clip.text, 0, 0);
+
+    const fontSize = clip.fontSize || 28;
+    ctx.font = `800 ${fontSize}px system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = '#000000';
+    ctx.strokeText(clip.text, 0, 0);
+    ctx.fillStyle = clip.color || '#ffffff';
+    ctx.fillText(clip.text, 0, 0);
+
+    if (clip.id === Store.selectedClipId) {
+      const metrics = ctx.measureText(clip.text);
+      const bw = metrics.width + 24;
+      const bh = fontSize * 1.3;
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = '#a855f7';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(-bw / 2, -bh / 2, bw, bh);
+    }
     ctx.restore();
   },
+
   formatTime(sec) {
     const m = String(Math.floor(sec / 60)).padStart(2, '0');
     const s = (sec % 60).toFixed(1).padStart(4, '0');

@@ -92,7 +92,9 @@ const Timeline = {
       mediaType: 'text',
       name: 'ข้อความ',
       text: 'LAYCUT STUDIO',
-      color: '#ffffff',
+      textColor: '#ffffff',
+      glowColor: '#00f0ff',
+      textAnim: 'pop',
       fontSize: 30,
       start: Store.currentTime,
       duration: 3.0,
@@ -273,7 +275,7 @@ const Timeline = {
 
   hasActiveFxOrColor(c) {
     if (!c) return false;
-    const colActive = c.color && (c.color.preset !== 'none' || c.color.brightness !== 100 || c.color.contrast !== 100 || c.color.saturate !== 100 || c.color.blur > 0);
+    const colActive = typeof c.color === 'object' && (c.color.preset !== 'none' || c.color.brightness !== 100 || c.color.contrast !== 100 || c.color.saturate !== 100 || c.color.blur > 0);
     const fxActive = c.fx && c.fx.type !== 'none';
     const chActive = c.chroma && c.chroma.enabled;
     return Boolean(colActive || fxActive || chActive);
@@ -429,7 +431,7 @@ const Timeline = {
       } else {
         bar.innerHTML = `<div class="inspector-hint">
           <svg class="ico" style="width:14px;height:14px;color:var(--cyan)" viewBox="0 0 24 24"><polygon points="12 2 22 12 12 22 2 12 12 2"/></svg>
-          <span>แตะเลือกคลิปบนไทม์ไลน์ หรือกด "มาร์กจังหวะ" เพื่อปักจุดตามเพลง</span>
+          <span>แตะเลือกคลิปบนไทม์ไลน์ หรือกด "เทมเพลต" เพื่อจัดฉากสำเร็จรูป</span>
         </div>`;
       }
       return;
@@ -445,7 +447,7 @@ const Timeline = {
       </div>
     ` : '';
 
-    const hasColor = c.color && (c.color.preset !== 'none' || c.color.brightness !== 100 || c.color.contrast !== 100 || c.color.saturate !== 100 || c.color.blur > 0);
+    const hasColor = typeof c.color === 'object' && (c.color.preset !== 'none' || c.color.brightness !== 100 || c.color.contrast !== 100 || c.color.saturate !== 100 || c.color.blur > 0);
     const hasFx = c.fx && c.fx.type !== 'none';
     const hasChroma = c.chroma && c.chroma.enabled;
 
@@ -470,11 +472,20 @@ const Timeline = {
         <div class="prop-chip">ยาว(วิ) <input type="range" min="0.5" max="30" step="0.5" value="${c.duration}" oninput="Timeline.updateClipProp('duration', +this.value)"></div>
       `;
     } else if (c.track === 'text') {
+      const animOptions = (typeof Templates !== 'undefined')
+        ? Object.entries(Templates.TEXT_ANIMS).map(([k, v]) =>
+            `<option value="${k}" ${(c.textAnim || 'none') === k ? 'selected' : ''}>${v.label}</option>`
+          ).join('')
+        : '<option value="none">ปกติ</option>';
+      const fillVal = c.textColor || (typeof c.color === 'string' ? c.color : '#ffffff');
+
       bar.innerHTML = `
         ${kfJumpHtml}
+        <div class="prop-chip">แอนิเมชัน <select class="mini-select" onchange="Timeline.updateClipProp('textAnim', this.value)">${animOptions}</select></div>
         <button type="button" class="prop-chip action-chip ${hasFx ? 'chip-on' : ''}" onclick="Effects.openModal('fx')">เอฟเฟกต์</button>
         <div class="prop-chip"><input type="text" value="${c.text}" oninput="Timeline.updateClipProp('text', this.value)"></div>
-        <div class="prop-chip">สี <input type="color" value="${c.color}" oninput="Timeline.updateClipProp('color', this.value)"></div>
+        <div class="prop-chip">สี <input type="color" value="${fillVal}" oninput="Timeline.updateClipProp('textColor', this.value)"></div>
+        <div class="prop-chip">แสง <input type="color" value="${c.glowColor || '#00f0ff'}" oninput="Timeline.updateClipProp('glowColor', this.value)"></div>
         <div class="prop-chip">ขนาด <input type="range" min="16" max="72" value="${c.fontSize}" oninput="Timeline.updateClipProp('fontSize', +this.value)"></div>
         <div class="prop-chip">แกน X <input type="range" min="-220" max="220" step="2" value="${tr.x}" oninput="Timeline.updateTransform('x', +this.value)"></div>
         <div class="prop-chip">แกน Y <input type="range" min="-400" max="140" step="2" value="${tr.y}" oninput="Timeline.updateTransform('y', +this.value)"></div>

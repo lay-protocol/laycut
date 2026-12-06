@@ -47,18 +47,19 @@
       stroke-linecap: round;
       stroke-linejoin: round;
       flex-shrink: 0;
+      pointer-events: none;
     }
 
     /* Top Studio Header */
     .studio-header {
-      height: 46px;
+      height: 48px;
       background: var(--bg-panel);
       border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
       padding: 0 10px;
-      z-index: 20;
+      z-index: 30;
       flex-shrink: 0;
     }
     .header-left, .header-right {
@@ -67,19 +68,20 @@
       gap: 7px;
     }
     .icon-btn {
-      width: 32px;
-      height: 32px;
+      width: 36px;
+      height: 36px;
       background: var(--bg-surface);
       border: 1px solid var(--border);
       color: var(--text-main);
-      border-radius: 8px;
+      border-radius: 9px;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
+      touch-action: manipulation;
       transition: 0.15s ease;
     }
-    .icon-btn:active:not(:disabled) { transform: scale(0.93); background: var(--bg-elevated); }
+    .icon-btn:active:not(:disabled) { transform: scale(0.92); background: var(--bg-elevated); border-color: var(--cyan); }
     .icon-btn:disabled { opacity: 0.3; cursor: not-allowed; }
     .proj-badge {
       display: flex;
@@ -102,12 +104,12 @@
       letter-spacing: 0.4px;
     }
     .btn-export {
-      height: 32px;
+      height: 34px;
       background: linear-gradient(135deg, var(--cyan), #2563eb);
       color: #020617;
       border: none;
       padding: 0 12px;
-      border-radius: 8px;
+      border-radius: 9px;
       font-weight: 800;
       font-size: 0.76rem;
       letter-spacing: 0.3px;
@@ -503,7 +505,7 @@
 <body>
   <header class="studio-header">
     <div class="header-left">
-      <button class="icon-btn" title="กลับหน้าหลัก" onclick="goBackHome()">
+      <button type="button" class="icon-btn" title="กลับหน้าหลัก" onclick="goBackHome()">
         <svg class="ico" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
       </button>
       <div class="proj-badge">
@@ -512,13 +514,13 @@
       </div>
     </div>
     <div class="header-right">
-      <button class="icon-btn" id="undoBtn" title="ย้อนกลับ" onclick="Store.undo()" disabled>
+      <button type="button" class="icon-btn" id="undoBtn" title="ย้อนกลับ" onclick="Store.undo()" disabled>
         <svg class="ico" viewBox="0 0 24 24"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
       </button>
-      <button class="icon-btn" id="redoBtn" title="ทำซ้ำ" onclick="Store.redo()" disabled>
+      <button type="button" class="icon-btn" id="redoBtn" title="ทำซ้ำ" onclick="Store.redo()" disabled>
         <svg class="ico" viewBox="0 0 24 24"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7"/></svg>
       </button>
-      <button class="btn-export" onclick="openExportPreviewModal()">
+      <button type="button" class="btn-export" onclick="openExportPreviewModal()">
         <svg class="ico" style="width:14px;height:14px;stroke-width:2.3" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
         Export 4K
       </button>
@@ -531,17 +533,17 @@
     </div>
     <div class="transport-bar">
       <div class="timecode"><b id="curTimeText">00:00.0</b> <span>/ <span id="totTimeText">00:10.0</span></span></div>
-      <button class="play-trigger" id="playBtn" onclick="Timeline.togglePlay()">
+      <button type="button" class="play-trigger" id="playBtn" onclick="Timeline.togglePlay()">
         <svg class="ico" style="width:15px;height:15px;fill:currentColor;stroke:none;margin-left:2px" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
       </button>
       <div class="zoom-controls">
-        <button class="zoom-btn" title="ย่อไทม์ไลน์" onclick="Timeline.zoom(-15)">
+        <button type="button" class="zoom-btn" title="ย่อไทม์ไลน์" onclick="Timeline.zoom(-15)">
           <svg class="ico" style="width:14px;height:14px" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
         </button>
-        <button class="zoom-btn" title="ขยายไทม์ไลน์" onclick="Timeline.zoom(15)">
+        <button type="button" class="zoom-btn" title="ขยายไทม์ไลน์" onclick="Timeline.zoom(15)">
           <svg class="ico" style="width:14px;height:14px" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
         </button>
-        <button class="zoom-btn" id="expandStageBtn" title="ขยายจอดูเต็มตา" onclick="toggleExpandPreview()">
+        <button type="button" class="zoom-btn" id="expandStageBtn" title="ขยายจอดูเต็มตา" onclick="toggleExpandPreview()">
           <svg class="ico" style="width:14px;height:14px" viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
         </button>
       </div>
@@ -579,7 +581,7 @@
       <input type="file" accept="video/*,image/*" hidden onchange="Timeline.importMedia(event, 'overlay')" />
     </label>
 
-    <button class="tool-item" onclick="Timeline.addText()">
+    <button type="button" class="tool-item" onclick="Timeline.addText()">
       <svg class="ico" viewBox="0 0 24 24"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
       <span>ข้อความ</span>
     </button>
@@ -590,22 +592,22 @@
       <input type="file" accept="audio/*" hidden onchange="Timeline.importAudio(event)" />
     </label>
 
-    <button class="tool-item" onclick="Timeline.splitClip()">
+    <button type="button" class="tool-item" onclick="Timeline.splitClip()">
       <svg class="ico" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>
       <span>แบ่งฉาก</span>
     </button>
 
-    <button class="tool-item" onclick="Timeline.freezeClip()">
+    <button type="button" class="tool-item" onclick="Timeline.freezeClip()">
       <svg class="ico" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
       <span>หยุดภาพ</span>
     </button>
 
-    <button class="tool-item" onclick="Timeline.duplicateClip()">
+    <button type="button" class="tool-item" onclick="Timeline.duplicateClip()">
       <svg class="ico" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
       <span>คัดลอก</span>
     </button>
 
-    <button class="tool-item danger" onclick="Timeline.deleteClip()">
+    <button type="button" class="tool-item danger" onclick="Timeline.deleteClip()">
       <svg class="ico" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
       <span>ลบ</span>
     </button>
@@ -630,8 +632,8 @@
         <div class="option-pill" data-fps="24" onclick="selectExportPill('fpsExportPills', this)">24 FPS</div>
       </div>
       <div class="modal-actions">
-        <button class="btn-outline" onclick="document.getElementById('exportModal').classList.add('hidden')">ปิด</button>
-        <button class="btn-export" onclick="quickPreviewRender()">เรนเดอร์ตัวอย่าง</button>
+        <button type="button" class="btn-outline" onclick="document.getElementById('exportModal').classList.add('hidden')">ปิด</button>
+        <button type="button" class="btn-export" onclick="quickPreviewRender()">เรนเดอร์ตัวอย่าง</button>
       </div>
     </div>
   </div>
@@ -642,6 +644,15 @@
   <script src="js/renderer.js"></script>
   <script src="js/timeline.js"></script>
   <script>
+    function goBackHome() {
+      try {
+        if (typeof Store !== 'undefined' && Store.project) {
+          Store.autoSave();
+        }
+      } catch (e) {}
+      window.location.href = './index.html';
+    }
+
     const playBtnEl = document.getElementById('playBtn');
     const PLAY_SVG = '<svg class="ico" style="width:15px;height:15px;fill:currentColor;stroke:none;margin-left:2px" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>';
     const PAUSE_SVG = '<svg class="ico" style="width:15px;height:15px;fill:currentColor;stroke:none" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>';

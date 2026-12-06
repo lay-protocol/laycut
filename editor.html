@@ -6,85 +6,510 @@
   <title>LAYCUT Studio — Editor</title>
   <style>
     :root {
-      --bg-base: #07080c;
-      --bg-panel: rgba(14, 17, 25, 0.92);
-      --bg-glass: rgba(22, 26, 38, 0.85);
-      --bg-input: rgba(8, 10, 16, 0.95);
+      --bg-base: #06070a;
+      --bg-panel: #0c0e14;
+      --bg-surface: #131620;
+      --bg-elevated: #1a1e2c;
+      --bg-input: #090b10;
       --cyan: #00f0ff;
+      --cyan-dim: rgba(0, 240, 255, 0.14);
       --purple: #8b5cf6;
-      --text-main: #f8fafc;
-      --text-muted: #94a3b8;
-      --border: rgba(255, 255, 255, 0.09);
-      --danger: #ff4757;
+      --text-main: #f1f5f9;
+      --text-sub: #94a3b8;
+      --text-dim: #64748b;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.15);
+      --danger: #f43f5e;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; user-select: none; -webkit-tap-highlight-color: transparent; }
-    body { background: var(--bg-base); color: var(--text-main); height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      background: var(--bg-base);
+      color: var(--text-main);
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
     .hidden { display: none !important; }
-    .studio-header { height: 50px; background: var(--bg-panel); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 12px; z-index: 20; }
-    .header-left, .header-right { display: flex; align-items: center; gap: 8px; }
-    .icon-pill { background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border); color: var(--text-main); padding: 6px 10px; border-radius: 10px; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
-    .icon-pill:disabled { opacity: 0.35; cursor: not-allowed; }
-    .proj-badge { display: flex; flex-direction: column; max-width: 130px; }
-    .proj-name { font-size: 0.82rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .proj-spec { font-size: 0.65rem; color: var(--cyan); font-weight: 600; }
-    .btn-export { background: linear-gradient(135deg, var(--cyan), #3b82f6); color: #030712; border: none; padding: 7px 14px; border-radius: 10px; font-weight: 800; font-size: 0.82rem; cursor: pointer; }
-    .preview-stage { flex: 1; min-height: 34%; background: radial-gradient(circle at center, rgba(0, 240, 255, 0.06) 0%, transparent 65%), #050609; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 8px 12px 4px; position: relative; }
-    .canvas-frame { flex: 1; width: 100%; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-    canvas#previewCanvas { background: #000; border-radius: 8px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.08); max-width: 100%; max-height: 100%; }
-    .transport-bar { width: 100%; height: 38px; display: flex; align-items: center; justify-content: space-between; padding: 0 8px; font-size: 0.75rem; color: var(--text-muted); }
-    .timecode { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--text-main); }
-    .timecode span { color: var(--text-muted); font-weight: 400; }
-    .play-trigger { width: 34px; height: 34px; border-radius: 50%; background: var(--text-main); color: #030712; border: none; font-size: 0.9rem; font-weight: 900; display: flex; align-items: center; justify-content: center; cursor: pointer; }
-    .zoom-controls { display: flex; align-items: center; gap: 4px; }
-    .inspector-bar { min-height: 48px; background: var(--bg-panel); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 6px 12px; display: flex; align-items: center; gap: 10px; overflow-x: auto; }
-    .prop-chip { display: flex; align-items: center; gap: 6px; background: var(--bg-glass); border: 1px solid var(--border); padding: 5px 10px; border-radius: 10px; font-size: 0.74rem; white-space: nowrap; }
-    .prop-chip input[type="range"] { width: 72px; accent-color: var(--cyan); }
-    .prop-chip input[type="text"] { background: var(--bg-input); border: 1px solid var(--border); color: #fff; padding: 3px 8px; border-radius: 6px; font-size: 0.78rem; width: 120px; }
-    .prop-chip input[type="color"] { width: 24px; height: 22px; border: none; background: transparent; cursor: pointer; }
-    .timeline-container { height: 215px; background: #0a0c12; position: relative; overflow-x: auto; overflow-y: auto; padding: 0 50vw 16px 50vw; }
+    svg.ico {
+      width: 18px;
+      height: 18px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+
+    /* Top Studio Header */
+    .studio-header {
+      height: 52px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      z-index: 20;
+    }
+    .header-left, .header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+    .icon-btn:active:not(:disabled) { transform: scale(0.93); background: var(--bg-elevated); }
+    .icon-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+    .proj-badge {
+      display: flex;
+      flex-direction: column;
+      max-width: 135px;
+      padding-left: 2px;
+    }
+    .proj-name {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .proj-spec {
+      font-size: 0.64rem;
+      color: var(--cyan);
+      font-weight: 700;
+      letter-spacing: 0.4px;
+    }
+    .btn-export {
+      height: 34px;
+      background: linear-gradient(135deg, var(--cyan), #2563eb);
+      color: #020617;
+      border: none;
+      padding: 0 13px;
+      border-radius: 9px;
+      font-weight: 800;
+      font-size: 0.78rem;
+      letter-spacing: 0.3px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(0, 240, 255, 0.22);
+    }
+    .btn-export:active { transform: scale(0.95); }
+
+    /* Preview Canvas Stage */
+    .preview-stage {
+      flex: 1;
+      min-height: 34%;
+      background: radial-gradient(circle at 50% 45%, rgba(0, 240, 255, 0.05) 0%, transparent 65%), #050608;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 12px 4px;
+      position: relative;
+    }
+    .canvas-frame {
+      flex: 1;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    canvas#previewCanvas {
+      background: #000;
+      border-radius: 6px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(255, 255, 255, 0.09);
+      max-width: 100%;
+      max-height: 100%;
+    }
+
+    /* Transport Controls */
+    .transport-bar {
+      width: 100%;
+      height: 42px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 4px;
+    }
+    .timecode {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--text-main);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      padding: 4px 9px;
+      border-radius: 7px;
+    }
+    .timecode span { color: var(--text-dim); font-weight: 400; }
+    .play-trigger {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: #ffffff;
+      color: #050608;
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 0 18px rgba(255, 255, 255, 0.22);
+      transition: 0.15s ease;
+    }
+    .play-trigger:active { transform: scale(0.92); }
+    .zoom-controls { display: flex; align-items: center; gap: 5px; }
+    .zoom-btn {
+      width: 30px;
+      height: 30px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      color: var(--text-sub);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .zoom-btn:active { color: var(--cyan); border-color: var(--cyan); }
+
+    /* Property Inspector Bar */
+    .inspector-bar {
+      min-height: 50px;
+      background: var(--bg-panel);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .inspector-bar::-webkit-scrollbar { display: none; }
+    .inspector-hint {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.74rem;
+      color: var(--text-dim);
+    }
+    .prop-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      padding: 6px 11px;
+      border-radius: 9px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-sub);
+      white-space: nowrap;
+    }
+    .prop-chip input[type="range"] {
+      -webkit-appearance: none;
+      width: 74px;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 4px;
+      outline: none;
+    }
+    .prop-chip input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: var(--cyan);
+      cursor: pointer;
+      box-shadow: 0 0 8px rgba(0, 240, 255, 0.6);
+    }
+    .prop-chip input[type="text"] {
+      background: var(--bg-input);
+      border: 1px solid var(--border-strong);
+      color: #fff;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 0.76rem;
+      width: 125px;
+      outline: none;
+    }
+    .prop-chip input[type="text"]:focus { border-color: var(--cyan); }
+    .prop-chip input[type="color"] {
+      width: 22px;
+      height: 22px;
+      border: 1px solid var(--border-strong);
+      border-radius: 5px;
+      background: transparent;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    /* Multi-Track Timeline */
+    .timeline-container {
+      height: 215px;
+      background: #08090e;
+      position: relative;
+      overflow-x: auto;
+      overflow-y: auto;
+      padding: 0 50vw 18px 50vw;
+    }
     .timeline-inner { position: relative; min-height: 100%; }
-    .ruler { height: 24px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: #0d1018; z-index: 10; font-size: 0.65rem; color: var(--text-muted); }
-    .ruler-tick { position: absolute; top: 4px; border-left: 1px solid rgba(255, 255, 255, 0.2); padding-left: 4px; height: 14px; }
-    .track-lane { height: 40px; background: rgba(255, 255, 255, 0.025); border-radius: 8px; margin-top: 6px; position: relative; border: 1px solid rgba(255, 255, 255, 0.03); }
-    .track-badge { position: sticky; left: 8px; top: 2px; font-size: 0.6rem; color: rgba(255, 255, 255, 0.25); pointer-events: none; text-transform: uppercase; }
-    .clip-block { position: absolute; top: 2px; height: 34px; border-radius: 7px; padding: 0 8px; display: flex; align-items: center; gap: 5px; font-size: 0.72rem; font-weight: 700; white-space: nowrap; overflow: hidden; cursor: pointer; border: 2px solid transparent; }
-    .clip-block.main { background: linear-gradient(90deg, #1d4ed8, #2563eb); }
-    .clip-block.overlay { background: linear-gradient(90deg, #0891b2, #06b6d4); color: #030712; }
-    .clip-block.text { background: linear-gradient(90deg, #7c3aed, #9333ea); }
-    .clip-block.audio { background: linear-gradient(90deg, #059669, #10b981); color: #030712; }
-    .clip-block.selected { border-color: #ffffff; box-shadow: 0 0 12px rgba(0, 240, 255, 0.65); z-index: 5; }
-    .playhead-needle { position: fixed; left: 50%; bottom: 62px; height: 215px; width: 2px; background: #ffffff; z-index: 15; pointer-events: none; box-shadow: 0 0 8px var(--cyan); }
-    .playhead-needle::before { content: ''; position: absolute; top: 0; left: -5px; width: 12px; height: 12px; background: var(--cyan); border-radius: 3px; transform: rotate(45deg); }
-    .bottom-toolbar { height: 62px; background: var(--bg-panel); border-top: 1px solid var(--border); display: flex; align-items: center; gap: 4px; padding: 0 8px; overflow-x: auto; z-index: 20; }
-    .tool-item { background: transparent; border: none; color: var(--text-main); min-width: 62px; height: 50px; border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 0.68rem; font-weight: 600; cursor: pointer; }
-    .tool-item .t-icon { font-size: 1.15rem; }
-    .tool-item.danger { color: var(--danger); }
-    .modal-backdrop { position: fixed; inset: 0; background: rgba(3, 5, 10, 0.84); backdrop-filter: blur(10px); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 60; }
-    .modal-box { width: 100%; max-width: 400px; background: #11141f; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 20px; padding: 22px; }
-    .modal-box h3 { margin-bottom: 14px; font-size: 1.1rem; }
-    .pill-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
-    .option-pill { background: var(--bg-input); border: 1px solid var(--border); color: var(--text-muted); padding: 10px 6px; border-radius: 10px; font-size: 0.82rem; font-weight: 700; cursor: pointer; text-align: center; }
-    .option-pill.active { border-color: var(--cyan); color: var(--cyan); background: rgba(0, 240, 255, 0.12); }
-    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
-    .btn-outline { background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border); color: #fff; padding: 9px 14px; border-radius: 10px; font-weight: 600; cursor: pointer; }
-    .toast-container { position: fixed; top: 58px; left: 50%; transform: translateX(-50%); z-index: 100; pointer-events: none; }
-    .toast { background: rgba(17, 20, 31, 0.96); border: 1px solid var(--cyan); color: #fff; padding: 8px 16px; border-radius: 12px; font-size: 0.8rem; font-weight: 600; margin-bottom: 6px; white-space: nowrap; }
-    .toast.error { border-color: var(--danger); color: #ff8a95; }
+    .ruler {
+      height: 24px;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      background: #0b0d14;
+      z-index: 10;
+      font-family: ui-monospace, monospace;
+      font-size: 0.62rem;
+      color: var(--text-dim);
+    }
+    .ruler-tick {
+      position: absolute;
+      top: 5px;
+      border-left: 1px solid rgba(255, 255, 255, 0.16);
+      padding-left: 4px;
+      height: 13px;
+    }
+    .track-lane {
+      height: 40px;
+      background: rgba(255, 255, 255, 0.02);
+      border-radius: 8px;
+      margin-top: 6px;
+      position: relative;
+      border: 1px solid rgba(255, 255, 255, 0.035);
+    }
+    .track-badge {
+      position: sticky;
+      left: 8px;
+      top: 3px;
+      font-size: 0.58rem;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      color: rgba(255, 255, 255, 0.26);
+      pointer-events: none;
+      text-transform: uppercase;
+    }
+    .clip-block {
+      position: absolute;
+      top: 2px;
+      height: 34px;
+      border-radius: 7px;
+      padding: 0 9px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.71rem;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      cursor: pointer;
+      border: 1.5px solid rgba(255, 255, 255, 0.15);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+    }
+    .clip-block.main { background: linear-gradient(135deg, #1e40af, #2563eb); color: #fff; }
+    .clip-block.overlay { background: linear-gradient(135deg, #0e7490, #06b6d4); color: #020617; }
+    .clip-block.text { background: linear-gradient(135deg, #6d28d9, #8b5cf6); color: #fff; }
+    .clip-block.audio { background: linear-gradient(135deg, #047857, #10b981); color: #020617; }
+    .clip-block.selected {
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 0 1px var(--cyan), 0 0 14px rgba(0, 240, 255, 0.55);
+      z-index: 5;
+    }
+
+    /* Center Playhead */
+    .playhead-needle {
+      position: fixed;
+      left: 50%;
+      bottom: 66px;
+      height: 215px;
+      width: 2px;
+      background: #ffffff;
+      z-index: 15;
+      pointer-events: none;
+      box-shadow: 0 0 10px rgba(0, 240, 255, 0.8);
+    }
+    .playhead-needle::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -5px;
+      width: 12px;
+      height: 12px;
+      background: var(--cyan);
+      border-radius: 3px;
+      transform: rotate(45deg);
+      box-shadow: 0 0 8px var(--cyan);
+    }
+
+    /* Pro Bottom Vector Toolbar */
+    .bottom-toolbar {
+      height: 66px;
+      background: var(--bg-panel);
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 0 8px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      z-index: 20;
+    }
+    .bottom-toolbar::-webkit-scrollbar { display: none; }
+    .tool-item {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-sub);
+      min-width: 64px;
+      height: 52px;
+      border-radius: 11px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      font-size: 0.66rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.14s ease;
+    }
+    .tool-item svg.ico {
+      width: 19px;
+      height: 19px;
+      color: var(--text-main);
+      transition: 0.14s ease;
+    }
+    .tool-item:active {
+      background: var(--bg-surface);
+      border-color: var(--border);
+      transform: scale(0.94);
+    }
+    .tool-item:active svg.ico { color: var(--cyan); }
+    .tool-item.accent svg.ico { color: var(--cyan); }
+    .tool-item.danger { color: #fda4af; }
+    .tool-item.danger svg.ico { color: var(--danger); }
+
+    /* Export Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 4, 8, 0.85);
+      backdrop-filter: blur(12px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+    .modal-box {
+      width: 100%;
+      max-width: 390px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-strong);
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+    }
+    .modal-box h3 {
+      margin-bottom: 16px;
+      font-size: 1.05rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .pill-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+    .option-pill {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      color: var(--text-sub);
+      padding: 10px 6px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+    }
+    .option-pill.active {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      background: var(--cyan-dim);
+    }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+    .btn-outline {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 9px 15px;
+      border-radius: 9px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Toast */
+    .toast-container { position: fixed; top: 60px; left: 50%; transform: translateX(-50%); z-index: 100; pointer-events: none; }
+    .toast {
+      background: rgba(15, 18, 26, 0.96);
+      border: 1px solid rgba(0, 240, 255, 0.45);
+      color: #fff;
+      padding: 8px 16px;
+      border-radius: 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      white-space: nowrap;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+    }
+    .toast.error { border-color: var(--danger); color: #fda4af; }
   </style>
 </head>
 <body>
   <header class="studio-header">
     <div class="header-left">
-      <button class="icon-pill" onclick="goBackHome()">←</button>
+      <button class="icon-btn" title="กลับหน้าหลัก" onclick="goBackHome()">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
       <div class="proj-badge">
         <span class="proj-name" id="headerProjName">LAYCUT Project</span>
         <span class="proj-spec" id="headerProjSpec">9:16 • 60FPS</span>
       </div>
     </div>
     <div class="header-right">
-      <button class="icon-pill" id="undoBtn" onclick="Store.undo()" disabled>↩</button>
-      <button class="icon-pill" id="redoBtn" onclick="Store.redo()" disabled>↪</button>
-      <button class="btn-export" onclick="openExportPreviewModal()">Export 4K</button>
+      <button class="icon-btn" id="undoBtn" title="ย้อนกลับ" onclick="Store.undo()" disabled>
+        <svg class="ico" viewBox="0 0 24 24"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+      </button>
+      <button class="icon-btn" id="redoBtn" title="ทำซ้ำ" onclick="Store.redo()" disabled>
+        <svg class="ico" viewBox="0 0 24 24"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7"/></svg>
+      </button>
+      <button class="btn-export" onclick="openExportPreviewModal()">
+        <svg class="ico" style="width:15px;height:15px;stroke-width:2.3" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        Export 4K
+      </button>
     </div>
   </header>
 
@@ -94,16 +519,25 @@
     </div>
     <div class="transport-bar">
       <div class="timecode"><b id="curTimeText">00:00.0</b> <span>/ <span id="totTimeText">00:10.0</span></span></div>
-      <button class="play-trigger" id="playBtn" onclick="Timeline.togglePlay()">▶</button>
+      <button class="play-trigger" id="playBtn" onclick="Timeline.togglePlay()">
+        <svg class="ico" style="width:16px;height:16px;fill:currentColor;stroke:none;margin-left:2px" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+      </button>
       <div class="zoom-controls">
-        <button class="icon-pill" onclick="Timeline.zoom(-15)">−</button>
-        <button class="icon-pill" onclick="Timeline.zoom(15)">+</button>
+        <button class="zoom-btn" title="ย่อไทม์ไลน์" onclick="Timeline.zoom(-15)">
+          <svg class="ico" style="width:15px;height:15px" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+        </button>
+        <button class="zoom-btn" title="ขยายไทม์ไลน์" onclick="Timeline.zoom(15)">
+          <svg class="ico" style="width:15px;height:15px" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+        </button>
       </div>
     </div>
   </section>
 
   <section class="inspector-bar" id="inspectorBar">
-    <span style="font-size:0.75rem; color:var(--text-muted);">แตะเลือกคลิปบนไทม์ไลน์เพื่อปรับแต่ง หรือกดเพิ่มสื่อด้านล่าง</span>
+    <div class="inspector-hint">
+      <svg class="ico" style="width:15px;height:15px;color:var(--cyan)" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span>แตะเลือกคลิปบนไทม์ไลน์เพื่อปรับแต่ง หรือเพิ่มสื่อจากแถบด้านล่าง</span>
+    </div>
   </section>
 
   <div class="playhead-needle"></div>
@@ -118,45 +552,63 @@
   </section>
 
   <nav class="bottom-toolbar">
-    <label class="tool-item">
-      <span class="t-icon">🎬</span><span>+ คลิปหลัก</span>
+    <label class="tool-item accent">
+      <svg class="ico" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="2" y1="7" x2="7" y2="7"/><line x1="2" y1="17" x2="7" y2="17"/><line x1="17" y1="17" x2="22" y2="17"/><line x1="17" y1="7" x2="22" y2="7"/></svg>
+      <span>+ คลิปหลัก</span>
       <input type="file" accept="video/*,image/*" hidden onchange="Timeline.importMedia(event, 'main')" />
     </label>
+
     <label class="tool-item">
-      <span class="t-icon">🎞️</span><span>ภาพซ้อน</span>
+      <svg class="ico" viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+      <span>ภาพซ้อน</span>
       <input type="file" accept="video/*,image/*" hidden onchange="Timeline.importMedia(event, 'overlay')" />
     </label>
+
     <button class="tool-item" onclick="Timeline.addText()">
-      <span class="t-icon">🔤</span><span>ข้อความ</span>
+      <svg class="ico" viewBox="0 0 24 24"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
+      <span>ข้อความ</span>
     </button>
+
     <label class="tool-item">
-      <span class="t-icon">🎵</span><span>+ เพลง</span>
+      <svg class="ico" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+      <span>+ เพลง</span>
       <input type="file" accept="audio/*" hidden onchange="Timeline.importAudio(event)" />
-    </button>
+    </label>
+
     <button class="tool-item" onclick="Timeline.splitClip()">
-      <span class="t-icon">✂️</span><span>แบ่งฉาก</span>
+      <svg class="ico" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>
+      <span>แบ่งฉาก</span>
     </button>
+
     <button class="tool-item" onclick="Timeline.freezeClip()">
-      <span class="t-icon">❄️</span><span>หยุดภาพ</span>
+      <svg class="ico" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+      <span>หยุดภาพ</span>
     </button>
+
     <button class="tool-item" onclick="Timeline.duplicateClip()">
-      <span class="t-icon">❐</span><span>คัดลอก</span>
+      <svg class="ico" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+      <span>คัดลอก</span>
     </button>
+
     <button class="tool-item danger" onclick="Timeline.deleteClip()">
-      <span class="t-icon">🗑️</span><span>ลบ</span>
+      <svg class="ico" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+      <span>ลบ</span>
     </button>
   </nav>
 
   <div id="exportModal" class="modal-backdrop hidden">
     <div class="modal-box">
-      <h3>ตั้งค่าการส่งออกวิดีโอ (Export)</h3>
-      <p style="font-size:0.78rem; color:var(--text-muted); margin-bottom:12px;">ความละเอียด (Resolution)</p>
+      <h3>
+        <svg class="ico" style="color:var(--cyan)" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        ตั้งค่าการส่งออกวิดีโอ
+      </h3>
+      <p style="font-size:0.76rem; color:var(--text-sub); margin-bottom:10px;">ความละเอียด (Resolution)</p>
       <div class="pill-grid" id="resPills">
         <div class="option-pill" data-res="720" onclick="selectExportPill('resPills', this)">720p<br><small style="font-weight:400;">HD</small></div>
         <div class="option-pill active" data-res="1080" onclick="selectExportPill('resPills', this)">1080p<br><small style="font-weight:400;">Full HD</small></div>
         <div class="option-pill" data-res="2160" onclick="selectExportPill('resPills', this)">4K<br><small style="font-weight:400;">Ultra HD</small></div>
       </div>
-      <p style="font-size:0.78rem; color:var(--text-muted); margin-bottom:12px;">เฟรมเรต (Frame Rate)</p>
+      <p style="font-size:0.76rem; color:var(--text-sub); margin-bottom:10px;">เฟรมเรต (Frame Rate)</p>
       <div class="pill-grid" id="fpsExportPills">
         <div class="option-pill" data-fps="30" onclick="selectExportPill('fpsExportPills', this)">30 FPS</div>
         <div class="option-pill active" data-fps="60" onclick="selectExportPill('fpsExportPills', this)">60 FPS</div>
@@ -174,6 +626,16 @@
   <script src="js/store.js"></script>
   <script src="js/renderer.js"></script>
   <script src="js/timeline.js"></script>
+  <script>
+    // แปลงไอคอน Play/Pause เป็น SVG เวกเตอร์คมๆ อัตโนมัติ
+    const playBtnEl = document.getElementById('playBtn');
+    const PLAY_SVG = '<svg class="ico" style="width:16px;height:16px;fill:currentColor;stroke:none;margin-left:2px" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>';
+    const PAUSE_SVG = '<svg class="ico" style="width:16px;height:16px;fill:currentColor;stroke:none" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>';
+    new MutationObserver(() => {
+      const txt = playBtnEl.textContent.trim();
+      if (txt === '▶') playBtnEl.innerHTML = PLAY_SVG;
+      else if (txt === '⏸') playBtnEl.innerHTML = PAUSE_SVG;
+    }).observe(playBtnEl, { childList: true });
+  </script>
 </body>
 </html>
-

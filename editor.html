@@ -1,1 +1,179 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>LAYCUT Studio — Editor</title>
+  <style>
+    :root {
+      --bg-base: #07080c;
+      --bg-panel: rgba(14, 17, 25, 0.92);
+      --bg-glass: rgba(22, 26, 38, 0.85);
+      --bg-input: rgba(8, 10, 16, 0.95);
+      --cyan: #00f0ff;
+      --purple: #8b5cf6;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --border: rgba(255, 255, 255, 0.09);
+      --danger: #ff4757;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; user-select: none; -webkit-tap-highlight-color: transparent; }
+    body { background: var(--bg-base); color: var(--text-main); height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+    .hidden { display: none !important; }
+    .studio-header { height: 50px; background: var(--bg-panel); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 12px; z-index: 20; }
+    .header-left, .header-right { display: flex; align-items: center; gap: 8px; }
+    .icon-pill { background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border); color: var(--text-main); padding: 6px 10px; border-radius: 10px; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
+    .icon-pill:disabled { opacity: 0.35; cursor: not-allowed; }
+    .proj-badge { display: flex; flex-direction: column; max-width: 130px; }
+    .proj-name { font-size: 0.82rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .proj-spec { font-size: 0.65rem; color: var(--cyan); font-weight: 600; }
+    .btn-export { background: linear-gradient(135deg, var(--cyan), #3b82f6); color: #030712; border: none; padding: 7px 14px; border-radius: 10px; font-weight: 800; font-size: 0.82rem; cursor: pointer; }
+    .preview-stage { flex: 1; min-height: 34%; background: radial-gradient(circle at center, rgba(0, 240, 255, 0.06) 0%, transparent 65%), #050609; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 8px 12px 4px; position: relative; }
+    .canvas-frame { flex: 1; width: 100%; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    canvas#previewCanvas { background: #000; border-radius: 8px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.08); max-width: 100%; max-height: 100%; }
+    .transport-bar { width: 100%; height: 38px; display: flex; align-items: center; justify-content: space-between; padding: 0 8px; font-size: 0.75rem; color: var(--text-muted); }
+    .timecode { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--text-main); }
+    .timecode span { color: var(--text-muted); font-weight: 400; }
+    .play-trigger { width: 34px; height: 34px; border-radius: 50%; background: var(--text-main); color: #030712; border: none; font-size: 0.9rem; font-weight: 900; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+    .zoom-controls { display: flex; align-items: center; gap: 4px; }
+    .inspector-bar { min-height: 48px; background: var(--bg-panel); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 6px 12px; display: flex; align-items: center; gap: 10px; overflow-x: auto; }
+    .prop-chip { display: flex; align-items: center; gap: 6px; background: var(--bg-glass); border: 1px solid var(--border); padding: 5px 10px; border-radius: 10px; font-size: 0.74rem; white-space: nowrap; }
+    .prop-chip input[type="range"] { width: 72px; accent-color: var(--cyan); }
+    .prop-chip input[type="text"] { background: var(--bg-input); border: 1px solid var(--border); color: #fff; padding: 3px 8px; border-radius: 6px; font-size: 0.78rem; width: 120px; }
+    .prop-chip input[type="color"] { width: 24px; height: 22px; border: none; background: transparent; cursor: pointer; }
+    .timeline-container { height: 215px; background: #0a0c12; position: relative; overflow-x: auto; overflow-y: auto; padding: 0 50vw 16px 50vw; }
+    .timeline-inner { position: relative; min-height: 100%; }
+    .ruler { height: 24px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: #0d1018; z-index: 10; font-size: 0.65rem; color: var(--text-muted); }
+    .ruler-tick { position: absolute; top: 4px; border-left: 1px solid rgba(255, 255, 255, 0.2); padding-left: 4px; height: 14px; }
+    .track-lane { height: 40px; background: rgba(255, 255, 255, 0.025); border-radius: 8px; margin-top: 6px; position: relative; border: 1px solid rgba(255, 255, 255, 0.03); }
+    .track-badge { position: sticky; left: 8px; top: 2px; font-size: 0.6rem; color: rgba(255, 255, 255, 0.25); pointer-events: none; text-transform: uppercase; }
+    .clip-block { position: absolute; top: 2px; height: 34px; border-radius: 7px; padding: 0 8px; display: flex; align-items: center; gap: 5px; font-size: 0.72rem; font-weight: 700; white-space: nowrap; overflow: hidden; cursor: pointer; border: 2px solid transparent; }
+    .clip-block.main { background: linear-gradient(90deg, #1d4ed8, #2563eb); }
+    .clip-block.overlay { background: linear-gradient(90deg, #0891b2, #06b6d4); color: #030712; }
+    .clip-block.text { background: linear-gradient(90deg, #7c3aed, #9333ea); }
+    .clip-block.audio { background: linear-gradient(90deg, #059669, #10b981); color: #030712; }
+    .clip-block.selected { border-color: #ffffff; box-shadow: 0 0 12px rgba(0, 240, 255, 0.65); z-index: 5; }
+    .playhead-needle { position: fixed; left: 50%; bottom: 62px; height: 215px; width: 2px; background: #ffffff; z-index: 15; pointer-events: none; box-shadow: 0 0 8px var(--cyan); }
+    .playhead-needle::before { content: ''; position: absolute; top: 0; left: -5px; width: 12px; height: 12px; background: var(--cyan); border-radius: 3px; transform: rotate(45deg); }
+    .bottom-toolbar { height: 62px; background: var(--bg-panel); border-top: 1px solid var(--border); display: flex; align-items: center; gap: 4px; padding: 0 8px; overflow-x: auto; z-index: 20; }
+    .tool-item { background: transparent; border: none; color: var(--text-main); min-width: 62px; height: 50px; border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 0.68rem; font-weight: 600; cursor: pointer; }
+    .tool-item .t-icon { font-size: 1.15rem; }
+    .tool-item.danger { color: var(--danger); }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(3, 5, 10, 0.84); backdrop-filter: blur(10px); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 60; }
+    .modal-box { width: 100%; max-width: 400px; background: #11141f; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 20px; padding: 22px; }
+    .modal-box h3 { margin-bottom: 14px; font-size: 1.1rem; }
+    .pill-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+    .option-pill { background: var(--bg-input); border: 1px solid var(--border); color: var(--text-muted); padding: 10px 6px; border-radius: 10px; font-size: 0.82rem; font-weight: 700; cursor: pointer; text-align: center; }
+    .option-pill.active { border-color: var(--cyan); color: var(--cyan); background: rgba(0, 240, 255, 0.12); }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+    .btn-outline { background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border); color: #fff; padding: 9px 14px; border-radius: 10px; font-weight: 600; cursor: pointer; }
+    .toast-container { position: fixed; top: 58px; left: 50%; transform: translateX(-50%); z-index: 100; pointer-events: none; }
+    .toast { background: rgba(17, 20, 31, 0.96); border: 1px solid var(--cyan); color: #fff; padding: 8px 16px; border-radius: 12px; font-size: 0.8rem; font-weight: 600; margin-bottom: 6px; white-space: nowrap; }
+    .toast.error { border-color: var(--danger); color: #ff8a95; }
+  </style>
+</head>
+<body>
+  <header class="studio-header">
+    <div class="header-left">
+      <button class="icon-pill" onclick="goBackHome()">←</button>
+      <div class="proj-badge">
+        <span class="proj-name" id="headerProjName">LAYCUT Project</span>
+        <span class="proj-spec" id="headerProjSpec">9:16 • 60FPS</span>
+      </div>
+    </div>
+    <div class="header-right">
+      <button class="icon-pill" id="undoBtn" onclick="Store.undo()" disabled>↩</button>
+      <button class="icon-pill" id="redoBtn" onclick="Store.redo()" disabled>↪</button>
+      <button class="btn-export" onclick="openExportPreviewModal()">Export 4K</button>
+    </div>
+  </header>
+
+  <section class="preview-stage">
+    <div class="canvas-frame">
+      <canvas id="previewCanvas" width="360" height="640"></canvas>
+    </div>
+    <div class="transport-bar">
+      <div class="timecode"><b id="curTimeText">00:00.0</b> <span>/ <span id="totTimeText">00:10.0</span></span></div>
+      <button class="play-trigger" id="playBtn" onclick="Timeline.togglePlay()">▶</button>
+      <div class="zoom-controls">
+        <button class="icon-pill" onclick="Timeline.zoom(-15)">−</button>
+        <button class="icon-pill" onclick="Timeline.zoom(15)">+</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="inspector-bar" id="inspectorBar">
+    <span style="font-size:0.75rem; color:var(--text-muted);">แตะเลือกคลิปบนไทม์ไลน์เพื่อปรับแต่ง หรือกดเพิ่มสื่อด้านล่าง</span>
+  </section>
+
+  <div class="playhead-needle"></div>
+  <section class="timeline-container" id="timelineScroll" onscroll="Timeline.handleScroll()">
+    <div class="timeline-inner" id="timelineInner">
+      <div class="ruler" id="timelineRuler"></div>
+      <div class="track-lane" id="lane-text"><span class="track-badge">Text</span></div>
+      <div class="track-lane" id="lane-overlay"><span class="track-badge">Overlay / PIP</span></div>
+      <div class="track-lane" id="lane-main"><span class="track-badge">Main Track</span></div>
+      <div class="track-lane" id="lane-audio"><span class="track-badge">Audio</span></div>
+    </div>
+  </section>
+
+  <nav class="bottom-toolbar">
+    <label class="tool-item">
+      <span class="t-icon">🎬</span><span>+ คลิปหลัก</span>
+      <input type="file" accept="video/*,image/*" hidden onchange="Timeline.importMedia(event, 'main')" />
+    </label>
+    <label class="tool-item">
+      <span class="t-icon">🎞️</span><span>ภาพซ้อน</span>
+      <input type="file" accept="video/*,image/*" hidden onchange="Timeline.importMedia(event, 'overlay')" />
+    </label>
+    <button class="tool-item" onclick="Timeline.addText()">
+      <span class="t-icon">🔤</span><span>ข้อความ</span>
+    </button>
+    <label class="tool-item">
+      <span class="t-icon">🎵</span><span>+ เพลง</span>
+      <input type="file" accept="audio/*" hidden onchange="Timeline.importAudio(event)" />
+    </button>
+    <button class="tool-item" onclick="Timeline.splitClip()">
+      <span class="t-icon">✂️</span><span>แบ่งฉาก</span>
+    </button>
+    <button class="tool-item" onclick="Timeline.freezeClip()">
+      <span class="t-icon">❄️</span><span>หยุดภาพ</span>
+    </button>
+    <button class="tool-item" onclick="Timeline.duplicateClip()">
+      <span class="t-icon">❐</span><span>คัดลอก</span>
+    </button>
+    <button class="tool-item danger" onclick="Timeline.deleteClip()">
+      <span class="t-icon">🗑️</span><span>ลบ</span>
+    </button>
+  </nav>
+
+  <div id="exportModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <h3>ตั้งค่าการส่งออกวิดีโอ (Export)</h3>
+      <p style="font-size:0.78rem; color:var(--text-muted); margin-bottom:12px;">ความละเอียด (Resolution)</p>
+      <div class="pill-grid" id="resPills">
+        <div class="option-pill" data-res="720" onclick="selectExportPill('resPills', this)">720p<br><small style="font-weight:400;">HD</small></div>
+        <div class="option-pill active" data-res="1080" onclick="selectExportPill('resPills', this)">1080p<br><small style="font-weight:400;">Full HD</small></div>
+        <div class="option-pill" data-res="2160" onclick="selectExportPill('resPills', this)">4K<br><small style="font-weight:400;">Ultra HD</small></div>
+      </div>
+      <p style="font-size:0.78rem; color:var(--text-muted); margin-bottom:12px;">เฟรมเรต (Frame Rate)</p>
+      <div class="pill-grid" id="fpsExportPills">
+        <div class="option-pill" data-fps="30" onclick="selectExportPill('fpsExportPills', this)">30 FPS</div>
+        <div class="option-pill active" data-fps="60" onclick="selectExportPill('fpsExportPills', this)">60 FPS</div>
+        <div class="option-pill" data-fps="24" onclick="selectExportPill('fpsExportPills', this)">24 FPS</div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-outline" onclick="document.getElementById('exportModal').classList.add('hidden')">ปิด</button>
+        <button class="btn-export" onclick="quickPreviewRender()">เรนเดอร์ตัวอย่าง</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container"></div>
+
+  <script src="js/store.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/timeline.js"></script>
+</body>
+</html>
 

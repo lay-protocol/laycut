@@ -6,28 +6,56 @@
   <title>LAYCUT — 4K Pro Video Studio</title>
   <style>
     :root {
-      --bg-base: #07080c;
-      --bg-glass: rgba(18, 21, 30, 0.78);
-      --bg-modal: #11141f;
-      --bg-input: rgba(8, 10, 16, 0.92);
+      --bg-base: #06070a;
+      --bg-glass: rgba(16, 19, 28, 0.82);
+      --bg-surface: #131620;
+      --bg-modal: #0f121b;
+      --bg-input: #090b10;
       --cyan: #00f0ff;
       --purple: #8b5cf6;
       --pink: #ec4899;
-      --text-main: #f8fafc;
+      --text-main: #f1f5f9;
       --text-muted: #94a3b8;
-      --border-glass: rgba(255, 255, 255, 0.09);
-      --danger: #ff4757;
+      --border-glass: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.15);
+      --danger: #f43f5e;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
-    body { background-color: var(--bg-base); color: var(--text-main); min-height: 100dvh; overflow-x: hidden; position: relative; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      min-height: 100dvh;
+      overflow-x: hidden;
+      position: relative;
+    }
+    svg.ico {
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+      pointer-events: none;
+    }
     .studio-backdrop {
-      position: fixed; inset: 0; z-index: -1; background-color: var(--bg-base);
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background-color: var(--bg-base);
       background-image:
-        radial-gradient(circle at 15% 18%, rgba(0, 240, 255, 0.16) 0%, transparent 42%),
-        radial-gradient(circle at 85% 78%, rgba(139, 92, 246, 0.2) 0%, transparent 45%),
-        radial-gradient(circle at 50% 50%, rgba(236, 72, 153, 0.07) 0%, transparent 55%),
-        linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+        radial-gradient(circle at 15% 18%, rgba(0, 240, 255, 0.14) 0%, transparent 42%),
+        radial-gradient(circle at 85% 78%, rgba(139, 92, 246, 0.18) 0%, transparent 45%),
+        radial-gradient(circle at 50% 50%, rgba(236, 72, 153, 0.06) 0%, transparent 55%),
+        linear-gradient(rgba(255, 255, 255, 0.022) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.022) 1px, transparent 1px);
       background-size: 100% 100%, 100% 100%, 100% 100%, 32px 32px, 32px 32px;
       animation: ambientShift 12s ease-in-out infinite alternate;
     }
@@ -36,73 +64,317 @@
       100% { background-position: 8% 12%, 90% 85%, 45% 55%, 16px 16px, 16px 16px; }
     }
     .hidden { display: none !important; }
+
+    /* Top Bar */
     .top-bar {
-      height: 62px; background: rgba(12, 14, 22, 0.84); backdrop-filter: blur(16px);
-      border-bottom: 1px solid var(--border-glass); padding: 0 18px;
-      display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 20;
+      height: 60px;
+      background: rgba(12, 14, 20, 0.86);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-glass);
+      padding: 0 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 20;
     }
     .brand-wrap { display: flex; align-items: center; gap: 10px; }
     .brand-logo {
-      font-size: 1.45rem; font-weight: 900; letter-spacing: 2px;
+      font-size: 1.42rem;
+      font-weight: 900;
+      letter-spacing: 2px;
       background: linear-gradient(135deg, #ffffff 15%, var(--cyan) 55%, var(--purple) 95%);
-      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-      filter: drop-shadow(0 0 14px rgba(0, 240, 255, 0.3));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 14px rgba(0, 240, 255, 0.28));
     }
-    .badge-4k { font-size: 0.68rem; font-weight: 800; padding: 2px 7px; border-radius: 6px; background: rgba(0, 240, 255, 0.14); border: 1px solid rgba(0, 240, 255, 0.35); color: var(--cyan); }
-    button, .small-btn { cursor: pointer; border-radius: 12px; font-weight: 700; transition: 0.15s ease; }
-    button:active { transform: scale(0.96); }
-    .btn-outline { background: rgba(255, 255, 255, 0.05); color: var(--text-main); border: 1px solid var(--border-glass); padding: 8px 13px; font-size: 0.8rem; font-weight: 600; }
-    .btn-primary { background: linear-gradient(135deg, var(--cyan), #3b82f6); color: #030712; border: none; padding: 11px 18px; font-size: 0.9rem; box-shadow: 0 8px 24px rgba(0, 240, 255, 0.28); }
-    .btn-danger { background: linear-gradient(135deg, #ff4757, #e11d48); color: #fff; border: none; padding: 11px 18px; font-size: 0.9rem; }
+    .badge-4k {
+      font-size: 0.66rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(0, 240, 255, 0.12);
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      color: var(--cyan);
+      letter-spacing: 0.4px;
+    }
+
+    button, .small-btn {
+      cursor: pointer;
+      border-radius: 11px;
+      font-weight: 700;
+      transition: 0.15s ease;
+    }
+    button:active, .small-btn:active { transform: scale(0.96); }
+
+    .btn-outline {
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-main);
+      border: 1px solid var(--border-glass);
+      padding: 8px 13px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-outline:hover { border-color: rgba(0, 240, 255, 0.35); background: rgba(255, 255, 255, 0.07); }
+    .btn-outline.danger-text { color: #fda4af; }
+    .btn-outline.danger-text:hover { border-color: rgba(244, 63, 94, 0.45); background: rgba(244, 63, 94, 0.1); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--cyan), #2563eb);
+      color: #020617;
+      border: none;
+      padding: 11px 18px;
+      font-size: 0.88rem;
+      font-weight: 800;
+      box-shadow: 0 8px 24px rgba(0, 240, 255, 0.25);
+    }
+    .btn-danger {
+      background: linear-gradient(135deg, #f43f5e, #e11d48);
+      color: #fff;
+      border: none;
+      padding: 11px 18px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 8px 24px rgba(244, 63, 94, 0.3);
+    }
+
+    /* Main Content */
     .dashboard-content { max-width: 980px; margin: 0 auto; padding: 22px 16px 48px; }
     .hero-create {
-      background: linear-gradient(135deg, rgba(0, 240, 255, 0.15) 0%, rgba(139, 92, 246, 0.24) 100%);
-      backdrop-filter: blur(14px); border: 1.5px solid rgba(0, 240, 255, 0.38); border-radius: 22px;
-      padding: 34px 20px; text-align: center; cursor: pointer; margin-bottom: 28px;
+      background: linear-gradient(135deg, rgba(0, 240, 255, 0.13) 0%, rgba(139, 92, 246, 0.22) 100%);
+      backdrop-filter: blur(14px);
+      border: 1.5px solid rgba(0, 240, 255, 0.35);
+      border-radius: 22px;
+      padding: 32px 20px;
+      text-align: center;
+      cursor: pointer;
+      margin-bottom: 28px;
       box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5);
+      transition: 0.2s ease;
     }
+    .hero-create:active { transform: scale(0.99); }
     .plus-circle {
-      width: 58px; height: 58px; border-radius: 18px; background: linear-gradient(135deg, var(--cyan), #3b82f6);
-      color: #030712; font-size: 2.1rem; font-weight: 800; display: flex; align-items: center; justify-content: center; margin: 0 auto 12px;
+      width: 56px;
+      height: 56px;
+      border-radius: 17px;
+      background: linear-gradient(135deg, var(--cyan), #2563eb);
+      color: #020617;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 12px;
+      box-shadow: 0 8px 24px rgba(0, 240, 255, 0.32);
     }
-    .hero-create p { color: var(--text-muted); font-size: 0.83rem; margin-top: 6px; }
-    .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
-    .project-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
-    .project-card { background: var(--bg-glass); backdrop-filter: blur(12px); border: 1px solid var(--border-glass); border-radius: 16px; overflow: hidden; }
+    .hero-create p { color: var(--text-muted); font-size: 0.82rem; margin-top: 6px; }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    .section-header h3 { font-size: 1rem; font-weight: 700; }
+
+    .project-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 16px;
+    }
+    .project-card {
+      background: var(--bg-glass);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border-glass);
+      border-radius: 16px;
+      overflow: hidden;
+      transition: 0.18s ease;
+    }
+    .project-card:hover { border-color: rgba(0, 240, 255, 0.35); }
     .project-thumb {
-      height: 128px; background: radial-gradient(circle at top right, rgba(0, 240, 255, 0.22), transparent 60%), linear-gradient(145deg, #161a26, #0d0f17);
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; cursor: pointer; position: relative; border-bottom: 1px solid var(--border-glass);
+      height: 126px;
+      background:
+        radial-gradient(circle at top right, rgba(0, 240, 255, 0.2), transparent 60%),
+        linear-gradient(145deg, #161a26, #0c0e15);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      cursor: pointer;
+      position: relative;
+      border-bottom: 1px solid var(--border-glass);
     }
-    .thumb-title { font-weight: 900; letter-spacing: 2px; font-size: 1.15rem; color: rgba(255, 255, 255, 0.9); }
-    .ratio-tag { position: absolute; top: 10px; right: 10px; background: rgba(0, 0, 0, 0.68); border: 1px solid var(--border-glass); padding: 3px 8px; border-radius: 8px; font-size: 0.7rem; font-weight: 700; color: var(--cyan); }
-    .project-info { padding: 13px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .project-title { font-weight: 700; font-size: 0.94rem; margin-bottom: 3px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 135px; }
-    .project-meta { font-size: 0.73rem; color: var(--text-muted); }
-    .card-actions { display: flex; gap: 5px; }
-    .icon-btn { background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border-glass); color: var(--text-main); padding: 6px 8px; font-size: 0.78rem; border-radius: 9px; }
-    .icon-btn.del { color: var(--danger); }
-    .modal-backdrop { position: fixed; inset: 0; background: rgba(3, 5, 10, 0.82); backdrop-filter: blur(10px); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
-    .modal-box { width: 100%; max-width: 420px; background: var(--bg-modal); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 22px; padding: 24px; box-shadow: 0 24px 64px rgba(0, 0, 0, 0.88); }
-    .modal-box h3 { margin-bottom: 14px; font-size: 1.15rem; }
-    .modal-desc { color: var(--text-muted); font-size: 0.88rem; line-height: 1.5; margin-bottom: 18px; }
-    .danger-badge { width: 46px; height: 46px; border-radius: 14px; background: rgba(255, 71, 87, 0.14); border: 1px solid rgba(255, 71, 87, 0.35); color: var(--danger); font-size: 1.4rem; display: flex; align-items: center; justify-content: center; margin-bottom: 14px; }
+    .thumb-title {
+      font-weight: 900;
+      letter-spacing: 2px;
+      font-size: 1.12rem;
+      color: rgba(255, 255, 255, 0.9);
+    }
+    .ratio-tag {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: rgba(6, 7, 10, 0.75);
+      border: 1px solid var(--border-glass);
+      padding: 3px 8px;
+      border-radius: 7px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--cyan);
+    }
+    .project-info {
+      padding: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .project-meta-wrap {
+      min-width: 0;
+      flex: 1;
+      cursor: pointer;
+    }
+    .project-title {
+      font-weight: 700;
+      font-size: 0.92rem;
+      margin-bottom: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .project-meta { font-size: 0.72rem; color: var(--text-muted); }
+
+    /* Symmetrical Vector Action Buttons */
+    .card-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .icon-btn {
+      width: 30px;
+      height: 30px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-glass);
+      color: var(--text-muted);
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+    .icon-btn svg.ico { width: 14px; height: 14px; }
+    .icon-btn:hover { color: var(--cyan); border-color: rgba(0, 240, 255, 0.4); background: rgba(0, 240, 255, 0.08); }
+    .icon-btn.del { color: #fb7185; border-color: rgba(244, 63, 94, 0.22); background: rgba(244, 63, 94, 0.06); }
+    .icon-btn.del:hover, .icon-btn.del:active {
+      color: #fff;
+      background: var(--danger);
+      border-color: var(--danger);
+      box-shadow: 0 0 12px rgba(244, 63, 94, 0.45);
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 4, 8, 0.84);
+      backdrop-filter: blur(12px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-box {
+      width: 100%;
+      max-width: 410px;
+      background: var(--bg-modal);
+      border: 1px solid var(--border-strong);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.9);
+    }
+    .modal-box h3 { margin-bottom: 12px; font-size: 1.12rem; }
+    .modal-desc { color: var(--text-muted); font-size: 0.86rem; line-height: 1.55; margin-bottom: 18px; }
+
+    /* Sleek Danger Icon Badge */
+    .danger-badge {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      background: radial-gradient(circle at top left, rgba(244, 63, 94, 0.24), rgba(244, 63, 94, 0.08));
+      border: 1px solid rgba(244, 63, 94, 0.38);
+      color: var(--danger);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 16px;
+      box-shadow: 0 8px 24px rgba(244, 63, 94, 0.18);
+    }
+    .danger-badge svg.ico { width: 22px; height: 22px; stroke-width: 2; }
+
     .input-group { margin-bottom: 16px; }
-    .input-group label { display: block; font-size: 0.78rem; color: var(--text-muted); margin-bottom: 7px; }
-    input[type="text"] { width: 100%; background: var(--bg-input); border: 1px solid var(--border-glass); color: var(--text-main); padding: 12px 14px; border-radius: 12px; font-size: 0.92rem; outline: none; }
+    .input-group label { display: block; font-size: 0.76rem; color: var(--text-muted); margin-bottom: 7px; }
+    input[type="text"] {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border-glass);
+      color: var(--text-main);
+      padding: 11px 14px;
+      border-radius: 11px;
+      font-size: 0.9rem;
+      outline: none;
+    }
     input[type="text"]:focus { border-color: var(--cyan); }
+
     .ratio-selector { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
     .fps-selector { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-    .option-pill { background: var(--bg-input); border: 1px solid var(--border-glass); color: var(--text-muted); padding: 10px 6px; font-size: 0.86rem; line-height: 1.3; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-    .option-pill small { font-size: 0.66rem; font-weight: 500; opacity: 0.85; }
-    .option-pill.active { border-color: var(--cyan); color: var(--cyan); background: linear-gradient(135deg, rgba(0, 240, 255, 0.14), rgba(59, 130, 246, 0.12)); }
+    .option-pill {
+      background: var(--bg-input);
+      border: 1px solid var(--border-glass);
+      color: var(--text-muted);
+      padding: 10px 6px;
+      font-size: 0.84rem;
+      line-height: 1.3;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .option-pill small { font-size: 0.65rem; font-weight: 500; opacity: 0.85; }
+    .option-pill.active {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      background: linear-gradient(135deg, rgba(0, 240, 255, 0.14), rgba(37, 99, 235, 0.12));
+    }
     .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+
+    /* Toast */
     .toast-container { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); z-index: 100; pointer-events: none; }
-    .toast { background: rgba(17, 20, 31, 0.95); border: 1px solid rgba(0, 240, 255, 0.4); color: var(--text-main); padding: 10px 18px; border-radius: 14px; font-size: 0.85rem; font-weight: 600; margin-bottom: 8px; white-space: nowrap; }
-    .toast.error { border-color: var(--danger); color: #ff8a95; }
+    .toast {
+      background: rgba(15, 18, 27, 0.96);
+      border: 1px solid rgba(0, 240, 255, 0.42);
+      color: var(--text-main);
+      padding: 9px 16px;
+      border-radius: 12px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+      white-space: nowrap;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+    }
+    .toast.error { border-color: var(--danger); color: #fda4af; }
   </style>
 </head>
 <body>
   <div class="studio-backdrop"></div>
+
   <header class="top-bar">
     <div class="brand-wrap">
       <div class="brand-logo">LAYCUT</div>
@@ -110,7 +382,8 @@
     </div>
     <div class="top-actions">
       <label class="btn-outline small-btn">
-        📂 นำเข้า (.json)
+        <svg class="ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        นำเข้า (.json)
         <input type="file" accept=".json" hidden onchange="importProjectFile(event)" />
       </label>
     </div>
@@ -118,19 +391,25 @@
 
   <main class="dashboard-content">
     <div class="hero-create" onclick="openNewProjectModal()">
-      <div class="plus-circle">+</div>
+      <div class="plus-circle">
+        <svg class="ico" style="width:28px;height:28px;stroke-width:2.6" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </div>
       <h2>สร้างโปรเจกต์ใหม่</h2>
       <p>ไทม์ไลน์หลายแทร็ก • Keyframe • Chroma Key • ส่งออกสูงสุด 4K 60fps</p>
     </div>
 
     <div class="section-header">
       <h3>โปรเจกต์ของคุณ (<span id="projectCount">0</span>)</h3>
-      <button class="btn-outline" onclick="askClearAllProjects()" id="clearAllBtn">ล้างทั้งหมด</button>
+      <button type="button" class="btn-outline danger-text" onclick="askClearAllProjects()" id="clearAllBtn">
+        <svg class="ico" style="width:14px;height:14px" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        ล้างทั้งหมด
+      </button>
     </div>
 
     <div id="projectGrid" class="project-grid"></div>
   </main>
 
+  <!-- Modal สร้างโปรเจกต์ใหม่ -->
   <div id="newProjectModal" class="modal-backdrop hidden">
     <div class="modal-box">
       <h3>ตั้งค่าโปรเจกต์ใหม่</h3>
@@ -162,9 +441,12 @@
     </div>
   </div>
 
+  <!-- Modal ยืนยันการลบ (ไอคอนถังขยะ Vector SVG) -->
   <div id="confirmModal" class="modal-backdrop hidden">
     <div class="modal-box">
-      <div class="danger-badge">🗑️</div>
+      <div class="danger-badge">
+        <svg class="ico" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+      </div>
       <h3 id="confirmTitle">ยืนยันการลบโปรเจกต์</h3>
       <p id="confirmMessage" class="modal-desc">คุณต้องการลบโปรเจกต์นี้ใช่ไหม? ข้อมูลที่ลบจะไม่สามารถกู้คืนได้</p>
       <div class="modal-actions">
@@ -174,6 +456,7 @@
     </div>
   </div>
 
+  <!-- Modal เปลี่ยนชื่อ -->
   <div id="renameModal" class="modal-backdrop hidden">
     <div class="modal-box">
       <h3>เปลี่ยนชื่อโปรเจกต์</h3>
@@ -197,6 +480,13 @@
     let pendingConfirmAction = null;
     let renamingProjectId = null;
 
+    const ICONS = {
+      edit: '<svg class="ico" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>',
+      copy: '<svg class="ico" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+      export: '<svg class="ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>',
+      trash: '<svg class="ico" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>'
+    };
+
     document.addEventListener('DOMContentLoaded', renderProjects);
 
     function showToast(msg, isError = false) {
@@ -213,7 +503,7 @@
       document.getElementById('confirmTitle').textContent = title;
       document.getElementById('confirmMessage').textContent = message;
       const btn = document.getElementById('confirmActionBtn');
-      btn.textContent = btnText || 'ยืนยัน';
+      btn.innerHTML = `${ICONS.trash} ${btnText || 'ยืนยัน'}`;
       pendingConfirmAction = onConfirm;
       btn.onclick = () => { if (pendingConfirmAction) pendingConfirmAction(); closeModal('confirmModal'); };
       openModal('confirmModal');
@@ -228,7 +518,7 @@
       document.getElementById('clearAllBtn').classList.toggle('hidden', list.length === 0);
 
       if (list.length === 0) {
-        grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:42px 16px; background:rgba(255,255,255,0.02); border:1px dashed rgba(255,255,255,0.12); border-radius:18px; color:var(--text-muted);">ยังไม่มีโปรเจกต์ในคลัง<br><span style="font-size:0.82rem;">กดปุ่ม <b>"+ สร้างโปรเจกต์ใหม่"</b> ด้านบนเพื่อเริ่มงานได้เลยครับ</span></div>`;
+        grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:42px 16px; background:rgba(255,255,255,0.02); border:1px dashed rgba(255,255,255,0.12); border-radius:18px; color:var(--text-muted);">ยังไม่มีโปรเจกต์ในคลัง<br><span style="font-size:0.82rem;">กดปุ่ม <b>"สร้างโปรเจกต์ใหม่"</b> ด้านบนเพื่อเริ่มงานได้เลยครับ</span></div>`;
         return;
       }
 
@@ -240,15 +530,15 @@
             <span class="ratio-tag">${p.ratio} • ${p.fps}fps</span>
           </div>
           <div class="project-info">
-            <div onclick="openProject('${p.id}')" style="overflow:hidden;">
+            <div class="project-meta-wrap" onclick="openProject('${p.id}')">
               <div class="project-title" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</div>
               <div class="project-meta">แก้ไข ${new Date(p.updatedAt).toLocaleDateString('th-TH')}</div>
             </div>
             <div class="card-actions">
-              <button class="icon-btn" title="เปลี่ยนชื่อ" onclick="openRenameModal('${p.id}')">✎</button>
-              <button class="icon-btn" title="คัดลอก" onclick="duplicateProject('${p.id}')">❐</button>
-              <button class="icon-btn" title="ดาวน์โหลด" onclick="exportProjectJson('${p.id}')">⬇</button>
-              <button class="icon-btn del" title="ลบ" onclick="askDeleteProject('${p.id}')">🗑</button>
+              <button type="button" class="icon-btn" title="เปลี่ยนชื่อ" onclick="openRenameModal('${p.id}')">${ICONS.edit}</button>
+              <button type="button" class="icon-btn" title="คัดลอก" onclick="duplicateProject('${p.id}')">${ICONS.copy}</button>
+              <button type="button" class="icon-btn" title="ส่งออกไฟล์" onclick="exportProjectJson('${p.id}')">${ICONS.export}</button>
+              <button type="button" class="icon-btn del" title="ลบโปรเจกต์" onclick="askDeleteProject('${p.id}')">${ICONS.trash}</button>
             </div>
           </div>
         </div>
@@ -280,7 +570,7 @@
     }
     function openProject(projectId) {
       localStorage.setItem('laycut_active_project_id', projectId);
-      window.location.href = `editor.html?id=${projectId}`;
+      window.location.href = `./editor.html?id=${projectId}`;
     }
     function openRenameModal(projectId) {
       const proj = getProjects().find(p => p.id === projectId);

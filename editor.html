@@ -236,6 +236,18 @@
       color: var(--text-sub);
       white-space: nowrap;
     }
+    .prop-chip.action-chip {
+      cursor: pointer;
+      color: var(--text-main);
+      font-weight: 700;
+      transition: 0.14s ease;
+    }
+    .prop-chip.action-chip:active { transform: scale(0.95); }
+    .prop-chip.action-chip.chip-on {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      background: var(--cyan-dim);
+    }
     .mini-kf-btn {
       background: rgba(255, 255, 255, 0.08);
       border: none;
@@ -345,7 +357,7 @@
       padding: 0 8px;
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 5px;
       font-size: 0.68rem;
       font-weight: 700;
       white-space: nowrap;
@@ -361,6 +373,17 @@
       border: 2px solid #ffffff;
       box-shadow: 0 0 0 1px var(--cyan), 0 0 12px rgba(0, 240, 255, 0.55);
       z-index: 5;
+    }
+    .clip-fx-badge {
+      font-size: 0.55rem;
+      font-weight: 900;
+      padding: 1px 4px;
+      border-radius: 4px;
+      background: rgba(2, 6, 23, 0.72);
+      color: var(--cyan);
+      border: 1px solid rgba(0, 240, 255, 0.45);
+      pointer-events: none;
+      flex-shrink: 0;
     }
 
     /* Keyframe Diamond Marker on Clip */
@@ -484,7 +507,7 @@
     }
     .modal-box {
       width: 100%;
-      max-width: 390px;
+      max-width: 400px;
       background: var(--bg-panel);
       border: 1px solid var(--border-strong);
       border-radius: 18px;
@@ -526,6 +549,74 @@
       font-weight: 600;
       cursor: pointer;
     }
+
+    /* Effects & Color Studio Modal Controls */
+    .fx-tab-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: var(--bg-input);
+      padding: 4px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+    .fx-tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-sub);
+      padding: 8px 4px;
+      border-radius: 8px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+    .fx-tab-btn.active {
+      background: var(--bg-elevated);
+      color: var(--cyan);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+    }
+    .fx-slider-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.75rem;
+      color: var(--text-sub);
+      margin-bottom: 6px;
+    }
+    .fx-slider-row b {
+      color: var(--cyan);
+      font-family: ui-monospace, monospace;
+      font-size: 0.74rem;
+    }
+    input[type="range"].full-slider {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 4px;
+      outline: none;
+      margin-bottom: 14px;
+      display: block;
+    }
+    input[type="range"].full-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--cyan);
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(0, 240, 255, 0.65);
+    }
+    .swatch-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      border: 1.5px solid rgba(255, 255, 255, 0.35);
+      cursor: pointer;
+    }
+    .swatch-btn:active { transform: scale(0.9); }
 
     /* Velocity Curve Graph Editor */
     .curve-stage {
@@ -635,7 +726,7 @@
   <section class="inspector-bar" id="inspectorBar">
     <div class="inspector-hint">
       <svg class="ico" style="width:14px;height:14px;color:var(--cyan)" viewBox="0 0 24 24"><polygon points="12 2 22 12 12 22 2 12 12 2"/></svg>
-      <span>แตะเลือกคลิปบนไทม์ไลน์เพื่อปรับแต่ง หรือปัก Keyframe (◆)</span>
+      <span>แตะเลือกคลิปบนไทม์ไลน์เพื่อปรับแต่ง ปัก Keyframe หรือใส่เอฟเฟกต์</span>
     </div>
   </section>
 
@@ -666,6 +757,11 @@
     <button type="button" class="tool-item" onclick="Timeline.addText()">
       <svg class="ico" viewBox="0 0 24 24"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
       <span>ข้อความ</span>
+    </button>
+
+    <button type="button" class="tool-item" onclick="Effects.openModal('color')">
+      <svg class="ico" viewBox="0 0 24 24"><path d="M12 2l2.4 7.4L22 12l-7.6 2.6L12 22l-2.4-7.4L2 12l7.6-2.6L12 2z"/></svg>
+      <span>เอฟเฟกต์</span>
     </button>
 
     <button type="button" class="tool-item" id="kfToggleBtn" onclick="Animation.toggleKeyframe()">
@@ -704,6 +800,26 @@
       <span>ลบ</span>
     </button>
   </nav>
+
+  <!-- Modal ปรับสี เอฟเฟกต์ และลบฉากเขียว -->
+  <div id="effectsModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <h3>
+        <svg class="ico" style="color:var(--cyan)" viewBox="0 0 24 24"><path d="M12 2l2.4 7.4L22 12l-7.6 2.6L12 22l-2.4-7.4L2 12l7.6-2.6L12 2z"/></svg>
+        Effects & Color Studio
+      </h3>
+      <div class="fx-tab-bar" id="fxTabBar">
+        <button type="button" class="fx-tab-btn active" data-tab="color" onclick="Effects.switchTab('color')">ปรับสี / ฟิลเตอร์</button>
+        <button type="button" class="fx-tab-btn" data-tab="fx" onclick="Effects.switchTab('fx')">เอฟเฟกต์สั่น</button>
+        <button type="button" class="fx-tab-btn" data-tab="chroma" onclick="Effects.switchTab('chroma')">ลบฉากเขียว</button>
+      </div>
+      <div id="effectsModalBody"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-outline" onclick="Effects.resetCurrentTab()">รีเซ็ตค่า</button>
+        <button type="button" class="btn-export" onclick="document.getElementById('effectsModal').classList.add('hidden')">เสร็จสิ้น</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Modal กราฟความเร็ว Velocity Curve -->
   <div id="curveModal" class="modal-backdrop hidden">
@@ -760,6 +876,7 @@
 
   <script src="js/store.js"></script>
   <script src="js/animation.js"></script>
+  <script src="js/effects.js"></script>
   <script src="js/renderer.js"></script>
   <script src="js/timeline.js"></script>
   <script>

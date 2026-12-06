@@ -13,6 +13,16 @@ const Timeline = {
       .reduce((max, c) => Math.max(max, c.start + c.duration), 0);
   },
 
+  initClipDefaults(clip) {
+    if (typeof Effects !== 'undefined') {
+      Effects.ensureClipProps(clip);
+    } else {
+      clip.color = { preset: 'none', brightness: 100, contrast: 100, saturate: 100, blur: 0 };
+      clip.fx = { type: 'none', intensity: 50, speed: 1.5 };
+      clip.chroma = { enabled: false, keyColor: '#00ff00', tolerance: 48, smoothness: 12 };
+    }
+  },
+
   importMedia(e, track) {
     const file = e.target.files[0];
     if (!file) return;
@@ -39,6 +49,7 @@ const Timeline = {
           keyframes: [],
           transform: { x: 0, y: 0, scale: track === 'overlay' ? 0.55 : 1, rotation: 0, opacity: 1 }
         };
+        this.initClipDefaults(clip);
         Store.clips.push(clip);
         Store.selectedClipId = clip.id;
         this.refresh();
@@ -62,6 +73,7 @@ const Timeline = {
           keyframes: [],
           transform: { x: 0, y: 0, scale: track === 'overlay' ? 0.55 : 1, rotation: 0, opacity: 1 }
         };
+        this.initClipDefaults(clip);
         Store.clips.push(clip);
         Store.selectedClipId = clip.id;
         this.refresh();
@@ -86,6 +98,7 @@ const Timeline = {
       keyframes: [],
       transform: { x: 0, y: 0, scale: 1, rotation: 0, opacity: 1 }
     };
+    this.initClipDefaults(clip);
     Store.clips.push(clip);
     Store.selectedClipId = clip.id;
     this.refresh();
@@ -185,6 +198,7 @@ const Timeline = {
         keyframes: [],
         transform: { x: 0, y: 0, scale: 1, rotation: 0, opacity: 1 }
       };
+      this.initClipDefaults(frozen);
       Store.clips.push(frozen);
       Store.selectedClipId = frozen.id;
       this.refresh();
@@ -228,6 +242,14 @@ const Timeline = {
     this.refresh();
   },
 
+  hasActiveFxOrColor(c) {
+    if (!c) return false;
+    const colActive = c.color && (c.color.preset !== 'none' || c.color.brightness !== 100 || c.color.contrast !== 100 || c.color.saturate !== 100 || c.color.blur > 0);
+    const fxActive = c.fx && c.fx.type !== 'none';
+    const chActive = c.chroma && c.chroma.enabled;
+    return Boolean(colActive || fxActive || chActive);
+  },
+
   refresh() {
     Store.totalDuration = Math.max(10, ...Store.clips.map(c => c.start + c.duration + 2));
     document.getElementById('timelineInner').style.width = (Store.totalDuration * Store.pxPerSec) + 'px';
@@ -252,6 +274,13 @@ const Timeline = {
       el.dataset.clipId = c.id;
       el.style.left = (c.start * Store.pxPerSec) + 'px';
       el.style.width = Math.max(26, c.duration * Store.pxPerSec) + 'px';
+
+      if (this.hasActiveFxOrColor(c)) {
+        const fxTag = document.createElement('span');
+        fxTag.className = 'clip-fx-badge';
+        fxTag.textContent = 'FX';
+        el.appendChild(fxTag);
+      }
 
       const labelSpan = document.createElement('span');
       labelSpan.style.pointerEvents = 'none';
@@ -303,7 +332,7 @@ const Timeline = {
     if (!c) {
       bar.innerHTML = `<div class="inspector-hint">
         <svg class="ico" style="width:14px;height:14px;color:var(--cyan)" viewBox="0 0 24 24"><polygon points="12 2 22 12 12 22 2 12 12 2"/></svg>
-        <span>แตะเลือกคลิปบนไทม์ไลน์เพื่อปรับแต่ง หรือปัก Keyframe (◆)</span>
+        <span>แตะเลือกคลิปบนไทม์ไลน์เพื่อปรับแต่ง ปัก Keyframe หรือใส่เอฟเฟกต์</span>
       </div>`;
       return;
     }
@@ -318,9 +347,16 @@ const Timeline = {
       </div>
     ` : '';
 
+    const hasColor = c.color && (c.color.preset !== 'none' || c.color.brightness !== 100 || c.color.contrast !== 100 || c.color.saturate !== 100 || c.color.blur > 0);
+    const hasFx = c.fx && c.fx.type !== 'none';
+    const hasChroma = c.chroma && c.chroma.enabled;
+
     if (c.track === 'main' || c.track === 'overlay') {
       bar.innerHTML = `
         ${kfJumpHtml}
+        <button type="button" class="prop-chip action-chip ${hasColor ? 'chip-on' : ''}" onclick="Effects.openModal('color')">ปรับสี</button>
+        <button type="button" class="prop-chip action-chip ${hasFx ? 'chip-on' : ''}" onclick="Effects.openModal('fx')">เอฟเฟกต์</button>
+        <button type="button" class="prop-chip action-chip ${hasChroma ? 'chip-on' : ''}" onclick="Effects.openModal('chroma')">ลบฉาก</button>
         <div class="prop-chip">ซูม <input type="range" min="0.2" max="3" step="0.02" value="${tr.scale}" oninput="Timeline.updateTransform('scale', +this.value)"></div>
         <div class="prop-chip">แกน X <input type="range" min="-250" max="250" step="2" value="${tr.x}" oninput="Timeline.updateTransform('x', +this.value)"></div>
         <div class="prop-chip">แกน Y <input type="range" min="-350" max="350" step="2" value="${tr.y}" oninput="Timeline.updateTransform('y', +this.value)"></div>
@@ -332,6 +368,7 @@ const Timeline = {
     } else if (c.track === 'text') {
       bar.innerHTML = `
         ${kfJumpHtml}
+        <button type="button" class="prop-chip action-chip ${hasFx ? 'chip-on' : ''}" onclick="Effects.openModal('fx')">เอฟเฟกต์</button>
         <div class="prop-chip"><input type="text" value="${c.text}" oninput="Timeline.updateClipProp('text', this.value)"></div>
         <div class="prop-chip">สี <input type="color" value="${c.color}" oninput="Timeline.updateClipProp('color', this.value)"></div>
         <div class="prop-chip">ขนาด <input type="range" min="16" max="72" value="${c.fontSize}" oninput="Timeline.updateClipProp('fontSize', +this.value)"></div>

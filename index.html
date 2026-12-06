@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>LAYCUT — 4K Pro Video Studio</title>
+  <style>
+    :root {
+      --bg-base: #07080c;
+      --bg-glass: rgba(18, 21, 30, 0.78);
+      --bg-modal: #11141f;
+      --bg-input: rgba(8, 10, 16, 0.92);
+      --cyan: #00f0ff;
+      --purple: #8b5cf6;
+      --pink: #ec4899;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --border-glass: rgba(255, 255, 255, 0.09);
+      --danger: #ff4757;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { background-color: var(--bg-base); color: var(--text-main); min-height: 100dvh; overflow-x: hidden; position: relative; }
+    .studio-backdrop {
+      position: fixed; inset: 0; z-index: -1; background-color: var(--bg-base);
+      background-image:
+        radial-gradient(circle at 15% 18%, rgba(0, 240, 255, 0.16) 0%, transparent 42%),
+        radial-gradient(circle at 85% 78%, rgba(139, 92, 246, 0.2) 0%, transparent 45%),
+        radial-gradient(circle at 50% 50%, rgba(236, 72, 153, 0.07) 0%, transparent 55%),
+        linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+      animation: ambientShift 12s ease-in-out infinite alternate;
+    }
+    @keyframes ambientShift {
+      0% { background-position: 0% 0%, 100% 100%, 50% 50%, 0 0, 0 0; }
+      100% { background-position: 8% 12%, 90% 85%, 45% 55%, 16px 16px, 16px 16px; }
+    }
+    .hidden { display: none !important; }
+    .top-bar {
+      height: 62px; background: rgba(12, 14, 22, 0.84); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-glass); padding: 0 18px;
+      display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 20;
+    }
+    .brand-wrap { display: flex; align-items: center; gap: 10px; }
+    .brand-logo {
+      font-size: 1.45rem; font-weight: 900; letter-spacing: 2px;
+      background: linear-gradient(135deg, #ffffff 15%, var(--cyan) 55%, var(--purple) 95%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 14px rgba(0, 240, 255, 0.3));
+    }
+    .badge-4k { font-size: 0.68rem; font-weight: 800; padding: 2px 7px; border-radius: 6px; background: rgba(0, 240, 255, 0.14); border: 1px solid rgba(0, 240, 255, 0.35); color: var(--cyan); }
+    button, .small-btn { cursor: pointer; border-radius: 12px; font-weight: 700; transition: 0.15s ease; }
+    button:active { transform: scale(0.96); }
+    .btn-outline { background: rgba(255, 255, 255, 0.05); color: var(--text-main); border: 1px solid var(--border-glass); padding: 8px 13px; font-size: 0.8rem; font-weight: 600; }
+    .btn-primary { background: linear-gradient(135deg, var(--cyan), #3b82f6); color: #030712; border: none; padding: 11px 18px; font-size: 0.9rem; box-shadow: 0 8px 24px rgba(0, 240, 255, 0.28); }
+    .btn-danger { background: linear-gradient(135deg, #ff4757, #e11d48); color: #fff; border: none; padding: 11px 18px; font-size: 0.9rem; }
+    .dashboard-content { max-width: 980px; margin: 0 auto; padding: 22px 16px 48px; }
+    .hero-create {
+      background: linear-gradient(135deg, rgba(0, 240, 255, 0.15) 0%, rgba(139, 92, 246, 0.24) 100%);
+      backdrop-filter: blur(14px); border: 1.5px solid rgba(0, 240, 255, 0.38); border-radius: 22px;
+      padding: 34px 20px; text-align: center; cursor: pointer; margin-bottom: 28px;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5);
+    }
+    .plus-circle {
+      width: 58px; height: 58px; border-radius: 18px; background: linear-gradient(135deg, var(--cyan), #3b82f6);
+      color: #030712; font-size: 2.1rem; font-weight: 800; display: flex; align-items: center; justify-content: center; margin: 0 auto 12px;
+    }
+    .hero-create p { color: var(--text-muted); font-size: 0.83rem; margin-top: 6px; }
+    .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+    .project-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
+    .project-card { background: var(--bg-glass); backdrop-filter: blur(12px); border: 1px solid var(--border-glass); border-radius: 16px; overflow: hidden; }
+    .project-thumb {
+      height: 128px; background: radial-gradient(circle at top right, rgba(0, 240, 255, 0.22), transparent 60%), linear-gradient(145deg, #161a26, #0d0f17);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; cursor: pointer; position: relative; border-bottom: 1px solid var(--border-glass);
+    }
+    .thumb-title { font-weight: 900; letter-spacing: 2px; font-size: 1.15rem; color: rgba(255, 255, 255, 0.9); }
+    .ratio-tag { position: absolute; top: 10px; right: 10px; background: rgba(0, 0, 0, 0.68); border: 1px solid var(--border-glass); padding: 3px 8px; border-radius: 8px; font-size: 0.7rem; font-weight: 700; color: var(--cyan); }
+    .project-info { padding: 13px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .project-title { font-weight: 700; font-size: 0.94rem; margin-bottom: 3px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 135px; }
+    .project-meta { font-size: 0.73rem; color: var(--text-muted); }
+    .card-actions { display: flex; gap: 5px; }
+    .icon-btn { background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border-glass); color: var(--text-main); padding: 6px 8px; font-size: 0.78rem; border-radius: 9px; }
+    .icon-btn.del { color: var(--danger); }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(3, 5, 10, 0.82); backdrop-filter: blur(10px); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+    .modal-box { width: 100%; max-width: 420px; background: var(--bg-modal); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 22px; padding: 24px; box-shadow: 0 24px 64px rgba(0, 0, 0, 0.88); }
+    .modal-box h3 { margin-bottom: 14px; font-size: 1.15rem; }
+    .modal-desc { color: var(--text-muted); font-size: 0.88rem; line-height: 1.5; margin-bottom: 18px; }
+    .danger-badge { width: 46px; height: 46px; border-radius: 14px; background: rgba(255, 71, 87, 0.14); border: 1px solid rgba(255, 71, 87, 0.35); color: var(--danger); font-size: 1.4rem; display: flex; align-items: center; justify-content: center; margin-bottom: 14px; }
+    .input-group { margin-bottom: 16px; }
+    .input-group label { display: block; font-size: 0.78rem; color: var(--text-muted); margin-bottom: 7px; }
+    input[type="text"] { width: 100%; background: var(--bg-input); border: 1px solid var(--border-glass); color: var(--text-main); padding: 12px 14px; border-radius: 12px; font-size: 0.92rem; outline: none; }
+    input[type="text"]:focus { border-color: var(--cyan); }
+    .ratio-selector { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .fps-selector { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .option-pill { background: var(--bg-input); border: 1px solid var(--border-glass); color: var(--text-muted); padding: 10px 6px; font-size: 0.86rem; line-height: 1.3; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .option-pill small { font-size: 0.66rem; font-weight: 500; opacity: 0.85; }
+    .option-pill.active { border-color: var(--cyan); color: var(--cyan); background: linear-gradient(135deg, rgba(0, 240, 255, 0.14), rgba(59, 130, 246, 0.12)); }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+    .toast-container { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); z-index: 100; pointer-events: none; }
+    .toast { background: rgba(17, 20, 31, 0.95); border: 1px solid rgba(0, 240, 255, 0.4); color: var(--text-main); padding: 10px 18px; border-radius: 14px; font-size: 0.85rem; font-weight: 600; margin-bottom: 8px; white-space: nowrap; }
+    .toast.error { border-color: var(--danger); color: #ff8a95; }
+  </style>
+</head>
+<body>
+  <div class="studio-backdrop"></div>
+  <header class="top-bar">
+    <div class="brand-wrap">
+      <div class="brand-logo">LAYCUT</div>
+      <span class="badge-4k">4K STUDIO</span>
+    </div>
+    <div class="top-actions">
+      <label class="btn-outline small-btn">
+        📂 นำเข้า (.json)
+        <input type="file" accept=".json" hidden onchange="importProjectFile(event)" />
+      </label>
+    </div>
+  </header>
+
+  <main class="dashboard-content">
+    <div class="hero-create" onclick="openNewProjectModal()">
+      <div class="plus-circle">+</div>
+      <h2>สร้างโปรเจกต์ใหม่</h2>
+      <p>ไทม์ไลน์หลายแทร็ก • Keyframe • Chroma Key • ส่งออกสูงสุด 4K 60fps</p>
+    </div>
+
+    <div class="section-header">
+      <h3>โปรเจกต์ของคุณ (<span id="projectCount">0</span>)</h3>
+      <button class="btn-outline" onclick="askClearAllProjects()" id="clearAllBtn">ล้างทั้งหมด</button>
+    </div>
+
+    <div id="projectGrid" class="project-grid"></div>
+  </main>
+
+  <div id="newProjectModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <h3>ตั้งค่าโปรเจกต์ใหม่</h3>
+      <div class="input-group">
+        <label>ชื่อโปรเจกต์</label>
+        <input type="text" id="projNameInput" value="โปรเจกต์ใหม่ของฉัน" />
+      </div>
+      <div class="input-group">
+        <label>สัดส่วนวิดีโอ (Aspect Ratio)</label>
+        <div class="ratio-selector" id="ratioSelector">
+          <button type="button" class="option-pill active" data-ratio="9:16" onclick="selectRatio(this)">9:16<small>TikTok</small></button>
+          <button type="button" class="option-pill" data-ratio="16:9" onclick="selectRatio(this)">16:9<small>YouTube</small></button>
+          <button type="button" class="option-pill" data-ratio="1:1" onclick="selectRatio(this)">1:1<small>Square</small></button>
+          <button type="button" class="option-pill" data-ratio="4:3" onclick="selectRatio(this)">4:3<small>Classic</small></button>
+        </div>
+      </div>
+      <div class="input-group">
+        <label>เฟรมเรต (Frame Rate)</label>
+        <div class="fps-selector" id="fpsSelector">
+          <button type="button" class="option-pill" data-fps="24" onclick="selectFps(this)">24 FPS<small>ภาพยนตร์</small></button>
+          <button type="button" class="option-pill" data-fps="30" onclick="selectFps(this)">30 FPS<small>มาตรฐาน</small></button>
+          <button type="button" class="option-pill active" data-fps="60" onclick="selectFps(this)">60 FPS<small>ลื่น / ไฮไลต์</small></button>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-outline" onclick="closeModal('newProjectModal')">ยกเลิก</button>
+        <button type="button" class="btn-primary" onclick="createNewProject()">เริ่มตัดต่อ</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="confirmModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="danger-badge">🗑️</div>
+      <h3 id="confirmTitle">ยืนยันการลบโปรเจกต์</h3>
+      <p id="confirmMessage" class="modal-desc">คุณต้องการลบโปรเจกต์นี้ใช่ไหม? ข้อมูลที่ลบจะไม่สามารถกู้คืนได้</p>
+      <div class="modal-actions">
+        <button type="button" class="btn-outline" onclick="closeModal('confirmModal')">ยกเลิก</button>
+        <button type="button" class="btn-danger" id="confirmActionBtn">ลบโปรเจกต์</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="renameModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <h3>เปลี่ยนชื่อโปรเจกต์</h3>
+      <div class="input-group">
+        <label>ชื่อโปรเจกต์ใหม่</label>
+        <input type="text" id="renameInput" />
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-outline" onclick="closeModal('renameModal')">ยกเลิก</button>
+        <button type="button" class="btn-primary" onclick="saveRenameProject()">บันทึกชื่อ</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container"></div>
+
+  <script>
+    const PROJECTS_KEY = 'laycut_projects_v1';
+    let selectedRatio = '9:16';
+    let selectedFps = 60;
+    let pendingConfirmAction = null;
+    let renamingProjectId = null;
+
+    document.addEventListener('DOMContentLoaded', renderProjects);
+
+    function showToast(msg, isError = false) {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      el.className = 'toast' + (isError ? ' error' : '');
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => el.remove(), 2600);
+    }
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+    function openConfirmModal({ title, message, btnText, onConfirm }) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      const btn = document.getElementById('confirmActionBtn');
+      btn.textContent = btnText || 'ยืนยัน';
+      pendingConfirmAction = onConfirm;
+      btn.onclick = () => { if (pendingConfirmAction) pendingConfirmAction(); closeModal('confirmModal'); };
+      openModal('confirmModal');
+    }
+    function getProjects() { return JSON.parse(localStorage.getItem(PROJECTS_KEY) || '[]'); }
+    function saveProjects(list) { localStorage.setItem(PROJECTS_KEY, JSON.stringify(list)); }
+
+    function renderProjects() {
+      const list = getProjects();
+      const grid = document.getElementById('projectGrid');
+      document.getElementById('projectCount').textContent = list.length;
+      document.getElementById('clearAllBtn').classList.toggle('hidden', list.length === 0);
+
+      if (list.length === 0) {
+        grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:42px 16px; background:rgba(255,255,255,0.02); border:1px dashed rgba(255,255,255,0.12); border-radius:18px; color:var(--text-muted);">ยังไม่มีโปรเจกต์ในคลัง<br><span style="font-size:0.82rem;">กดปุ่ม <b>"+ สร้างโปรเจกต์ใหม่"</b> ด้านบนเพื่อเริ่มงานได้เลยครับ</span></div>`;
+        return;
+      }
+
+      grid.innerHTML = list.map(p => `
+        <div class="project-card">
+          <div class="project-thumb" onclick="openProject('${p.id}')">
+            <span class="thumb-title">LAYCUT</span>
+            <span style="font-size:0.72rem; color:var(--text-muted);">แตะเพื่อเปิดตัดต่อ</span>
+            <span class="ratio-tag">${p.ratio} • ${p.fps}fps</span>
+          </div>
+          <div class="project-info">
+            <div onclick="openProject('${p.id}')" style="overflow:hidden;">
+              <div class="project-title" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</div>
+              <div class="project-meta">แก้ไข ${new Date(p.updatedAt).toLocaleDateString('th-TH')}</div>
+            </div>
+            <div class="card-actions">
+              <button class="icon-btn" title="เปลี่ยนชื่อ" onclick="openRenameModal('${p.id}')">✎</button>
+              <button class="icon-btn" title="คัดลอก" onclick="duplicateProject('${p.id}')">❐</button>
+              <button class="icon-btn" title="ดาวน์โหลด" onclick="exportProjectJson('${p.id}')">⬇</button>
+              <button class="icon-btn del" title="ลบ" onclick="askDeleteProject('${p.id}')">🗑</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function openNewProjectModal() {
+      document.getElementById('projNameInput').value = `โปรเจกต์ ${getProjects().length + 1}`;
+      openModal('newProjectModal');
+    }
+    function selectRatio(btn) {
+      document.querySelectorAll('#ratioSelector .option-pill').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      selectedRatio = btn.dataset.ratio;
+    }
+    function selectFps(btn) {
+      document.querySelectorAll('#fpsSelector .option-pill').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      selectedFps = parseInt(btn.dataset.fps, 10);
+    }
+    function createNewProject() {
+      const name = document.getElementById('projNameInput').value.trim() || 'โปรเจกต์ไม่มีชื่อ';
+      const newProj = { id: 'proj_' + Date.now(), name, ratio: selectedRatio, fps: selectedFps, updatedAt: Date.now(), clips: [], beats: [] };
+      const list = getProjects();
+      list.unshift(newProj);
+      saveProjects(list);
+      closeModal('newProjectModal');
+      openProject(newProj.id);
+    }
+    function openProject(projectId) {
+      localStorage.setItem('laycut_active_project_id', projectId);
+      window.location.href = `editor.html?id=${projectId}`;
+    }
+    function openRenameModal(projectId) {
+      const proj = getProjects().find(p => p.id === projectId);
+      if (!proj) return;
+      renamingProjectId = projectId;
+      document.getElementById('renameInput').value = proj.name;
+      openModal('renameModal');
+    }
+    function saveRenameProject() {
+      const newName = document.getElementById('renameInput').value.trim();
+      if (!newName) return showToast('กรุณากรอกชื่อโปรเจกต์', true);
+      const list = getProjects();
+      const target = list.find(p => p.id === renamingProjectId);
+      if (target) { target.name = newName; target.updatedAt = Date.now(); saveProjects(list); renderProjects(); showToast('เปลี่ยนชื่อโปรเจกต์เรียบร้อย'); }
+      closeModal('renameModal');
+    }
+    function duplicateProject(projectId) {
+      const list = getProjects();
+      const target = list.find(p => p.id === projectId);
+      if (!target) return;
+      const copy = JSON.parse(JSON.stringify(target));
+      copy.id = 'proj_' + Date.now(); copy.name = target.name + ' (สำเนา)'; copy.updatedAt = Date.now();
+      list.unshift(copy); saveProjects(list); renderProjects(); showToast('คัดลอกโปรเจกต์แล้ว');
+    }
+    function askDeleteProject(projectId) {
+      const proj = getProjects().find(p => p.id === projectId);
+      if (!proj) return;
+      openConfirmModal({
+        title: 'ลบโปรเจกต์นี้?',
+        message: `ต้องการลบ "${proj.name}" ออกจากคลังใช่ไหม ข้อมูลจะไม่สามารถกู้คืนได้`,
+        btnText: 'ลบถาวร',
+        onConfirm: () => { saveProjects(getProjects().filter(p => p.id !== projectId)); renderProjects(); showToast('ลบโปรเจกต์เรียบร้อย'); }
+      });
+    }
+    function askClearAllProjects() {
+      openConfirmModal({
+        title: 'ล้างโปรเจกต์ทั้งหมด?',
+        message: 'โปรเจกต์ทั้งหมดในคลังจะถูกลบถาวร ยืนยันดำเนินการต่อใช่ไหม?',
+        btnText: 'ล้างทั้งหมด',
+        onConfirm: () => { saveProjects([]); renderProjects(); showToast('ล้างโปรเจกต์ทั้งหมดแล้ว'); }
+      });
+    }
+    function exportProjectJson(projectId) {
+      const proj = getProjects().find(p => p.id === projectId);
+      if (!proj) return;
+      const blob = new Blob([JSON.stringify(proj, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `${proj.name}.laycut.json`; a.click();
+      showToast('กำลังดาวน์โหลดไฟล์โปรเจกต์...');
+    }
+    function importProjectFile(e) {
+      const file = e.target.files[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const imported = JSON.parse(ev.target.result);
+          imported.id = 'proj_' + Date.now(); imported.updatedAt = Date.now();
+          const list = getProjects(); list.unshift(imported); saveProjects(list); renderProjects(); showToast('นำเข้าโปรเจกต์สำเร็จ');
+        } catch { showToast('ไฟล์โปรเจกต์ไม่ถูกต้อง', true); }
+      };
+      reader.readAsText(file); e.target.value = '';
+    }
+    function escapeHtml(str) { return str.replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
+  </script>
+</body>
+</html>

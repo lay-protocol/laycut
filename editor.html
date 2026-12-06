@@ -248,6 +248,16 @@
       color: var(--cyan);
       background: var(--cyan-dim);
     }
+    .mini-select {
+      background: var(--bg-input);
+      border: 1px solid var(--border-strong);
+      color: var(--cyan);
+      border-radius: 6px;
+      padding: 2px 6px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      outline: none;
+    }
     .mini-kf-btn {
       background: rgba(255, 255, 255, 0.08);
       border: none;
@@ -558,6 +568,8 @@
       border-radius: 18px;
       padding: 20px;
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+      max-height: 86dvh;
+      overflow-y: auto;
     }
     .modal-box h3 {
       margin-bottom: 14px;
@@ -594,6 +606,45 @@
       font-weight: 600;
       cursor: pointer;
     }
+
+    /* Template Cards */
+    .tpl-list { display: flex; flex-direction: column; gap: 10px; }
+    .tpl-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 13px;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+    .tpl-card:active {
+      transform: scale(0.98);
+      border-color: var(--cyan);
+      background: var(--bg-elevated);
+    }
+    .tpl-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+    .tpl-badge {
+      font-size: 0.62rem;
+      font-weight: 800;
+      color: var(--cyan);
+      background: var(--cyan-dim);
+      padding: 2px 7px;
+      border-radius: 6px;
+      letter-spacing: 0.4px;
+    }
+    .tpl-ratio {
+      font-family: ui-monospace, monospace;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--text-sub);
+    }
+    .tpl-title { font-size: 0.9rem; font-weight: 700; color: var(--text-main); margin-bottom: 3px; }
+    .tpl-desc { font-size: 0.73rem; color: var(--text-sub); line-height: 1.4; }
 
     /* Voiceover Recorder Ring */
     .vo-stage {
@@ -809,7 +860,7 @@
   <section class="inspector-bar" id="inspectorBar">
     <div class="inspector-hint">
       <svg class="ico" style="width:14px;height:14px;color:var(--cyan)" viewBox="0 0 24 24"><polygon points="12 2 22 12 12 22 2 12 12 2"/></svg>
-      <span>แตะเลือกคลิปบนไทม์ไลน์ หรือกด "มาร์กจังหวะ" เพื่อปักจุดตามเพลง</span>
+      <span>แตะเลือกคลิปบนไทม์ไลน์ หรือกด "เทมเพลต" เพื่อจัดฉากสำเร็จรูป</span>
     </div>
   </section>
 
@@ -840,6 +891,11 @@
     <button type="button" class="tool-item" onclick="Timeline.addText()">
       <svg class="ico" viewBox="0 0 24 24"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
       <span>ข้อความ</span>
+    </button>
+
+    <button type="button" class="tool-item" onclick="Templates.openModal()">
+      <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+      <span>เทมเพลต</span>
     </button>
 
     <label class="tool-item">
@@ -893,6 +949,20 @@
       <span>ลบ</span>
     </button>
   </nav>
+
+  <!-- Modal เลือกเทมเพลตสำเร็จรูป -->
+  <div id="templateModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <h3>
+        <svg class="ico" style="color:var(--cyan)" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+        เทมเพลตสำเร็จรูป (Pro Templates)
+      </h3>
+      <div class="tpl-list" id="templateListContainer"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-outline" onclick="document.getElementById('templateModal').classList.add('hidden')">ปิด</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Modal อัดเสียงพากย์ (Voiceover Studio) -->
   <div id="voiceoverModal" class="modal-backdrop hidden">
@@ -992,6 +1062,7 @@
   <script src="js/audio.js"></script>
   <script src="js/animation.js"></script>
   <script src="js/effects.js"></script>
+  <script src="js/templates.js"></script>
   <script src="js/renderer.js"></script>
   <script src="js/timeline.js"></script>
   <script>

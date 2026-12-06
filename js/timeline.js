@@ -46,6 +46,7 @@ const Timeline = {
           duration: Math.min(vid.duration || 5, 120),
           trimStart: 0,
           speed: 1,
+          muted: false,
           keyframes: [],
           transform: { x: 0, y: 0, scale: track === 'overlay' ? 0.55 : 1, rotation: 0, opacity: 1 }
         };
@@ -108,7 +109,8 @@ const Timeline = {
   importAudio(e) {
     const file = e.target.files[0];
     if (!file) return;
-    const aud = new Audio(URL.createObjectURL(file));
+    const url = URL.createObjectURL(file);
+    const aud = new Audio(url);
     aud.onloadedmetadata = () => {
       Store.snapshot();
       const clip = {
@@ -120,11 +122,17 @@ const Timeline = {
         start: this.getTrackEnd('audio'),
         duration: Math.min(aud.duration || 10, 180),
         trimStart: 0,
-        volume: 1
+        volume: 1,
+        fadeIn: 0,
+        fadeOut: 0,
+        peaks: []
       };
       Store.clips.push(clip);
       Store.selectedClipId = clip.id;
       this.refresh();
+      if (typeof AudioEngine !== 'undefined') {
+        AudioEngine.extractWaveform(clip, url);
+      }
       Store.toast('เพิ่มแทร็กเสียงแล้ว');
     };
     e.target.value = '';
@@ -141,6 +149,7 @@ const Timeline = {
     Store.snapshot();
     const firstDur = t - clip.start;
     const secondDur = clip.duration - firstDur;
+    const splitRatio = firstDur / clip.duration;
     clip.duration = firstDur;
 
     const clone = JSON.parse(JSON.stringify({ ...clip, el: null }));
@@ -148,6 +157,12 @@ const Timeline = {
     clone.start = t;
     clone.duration = secondDur;
     clone.trimStart = (clip.trimStart || 0) + firstDur * (clip.speed || 1);
+
+    if (Array.isArray(clip.peaks) && clip.peaks.length > 2) {
+      const cutIdx = Math.max(1, Math.min(clip.peaks.length - 1, Math.round(clip.peaks.length * splitRatio)));
+      clone.peaks = clip.peaks.slice(cutIdx);
+      clip.peaks = clip.peaks.slice(0, cutIdx);
+    }
 
     if (clip.keyframes && clip.keyframes.length > 0) {
       clone.keyframes = clip.keyframes
@@ -160,6 +175,7 @@ const Timeline = {
       const v2 = document.createElement('video');
       v2.src = clip.el.src;
       v2.playsInline = true;
+      v2.muted = Boolean(clip.muted);
       clone.el = v2;
     } else if (clip.mediaType === 'audio' && clip.el) {
       clone.el = new Audio(clip.el.src);
@@ -216,7 +232,10 @@ const Timeline = {
     if (clip.mediaType === 'video' && clip.el) {
       const v2 = document.createElement('video');
       v2.src = clip.el.src;
+      v2.muted = Boolean(clip.muted);
       copy.el = v2;
+    } else if (clip.mediaType === 'audio' && clip.el) {
+      copy.el = new Audio(clip.el.src);
     } else {
       copy.el = clip.el;
     }
@@ -235,6 +254,16 @@ const Timeline = {
     Store.selectedClipId = null;
     this.refresh();
     Store.toast('ลบคลิปออกจากไทม์ไลน์แล้ว');
+  },
+
+  toggleVideoMute() {
+    const clip = Store.getSelected();
+    if (!clip || clip.mediaType !== 'video') return;
+    Store.snapshot();
+    clip.muted = !clip.muted;
+    if (clip.el) clip.el.muted = clip.muted;
+    this.renderInspector();
+    Store.toast(clip.muted ? 'ปิดเสียงคลิปวิดีโอแล้ว' : 'เปิดเสียงคลิปวิดีโอแล้ว');
   },
 
   zoom(delta) {
@@ -275,6 +304,23 @@ const Timeline = {
       el.style.left = (c.start * Store.pxPerSec) + 'px';
       el.style.width = Math.max(26, c.duration * Store.pxPerSec) + 'px';
 
+      if (c.track === 'audio') {
+        const peaks = (Array.isArray(c.peaks) && c.peaks.length > 0)
+          ? c.peaks
+          : [0.3, 0.6, 0.85, 0.45, 0.9, 0.55, 0.7, 0.4, 0.8, 0.6, 0.5, 0.75];
+        const waveWrap = document.createElement('div');
+        waveWrap.className = 'waveform-strip';
+        waveWrap.innerHTML = peaks.map(p => `<span style="height:${Math.round(p * 100)}%"></span>`).join('');
+        el.appendChild(waveWrap);
+      }
+
+      if (c.muted) {
+        const muteTag = document.createElement('span');
+        muteTag.className = 'clip-fx-badge';
+        muteTag.textContent = 'MUTE';
+        el.appendChild(muteTag);
+      }
+
       if (this.hasActiveFxOrColor(c)) {
         const fxTag = document.createElement('span');
         fxTag.className = 'clip-fx-badge';
@@ -284,6 +330,8 @@ const Timeline = {
 
       const labelSpan = document.createElement('span');
       labelSpan.style.pointerEvents = 'none';
+      labelSpan.style.position = 'relative';
+      labelSpan.style.zIndex = '2';
       labelSpan.textContent = c.text || c.name;
       el.appendChild(labelSpan);
 
@@ -295,10 +343,46 @@ const Timeline = {
       document.getElementById('lane-' + c.track).appendChild(el);
     });
 
+    this.renderBeatMarkers();
     this.renderKeyframeMarkers();
     this.renderInspector();
     this.syncMedia(false);
     Renderer.render();
+  },
+
+  renderBeatMarkers() {
+    document.querySelectorAll('.beat-pin').forEach(el => el.remove());
+    const ruler = document.getElementById('timelineRuler');
+    if (!ruler || !Store.project || !Array.isArray(Store.project.beats)) return;
+
+    const beats = Store.project.beats;
+    beats.forEach(b => {
+      const pin = document.createElement('div');
+      const isNear = Math.abs(Store.currentTime - b) <= 0.14;
+      pin.className = 'beat-pin' + (isNear ? ' active' : '');
+      pin.style.left = (b * Store.pxPerSec) + 'px';
+      pin.title = `Beat ${b.toFixed(1)}s`;
+      pin.onclick = (ev) => {
+        ev.stopPropagation();
+        Store.currentTime = b;
+        const scrollEl = document.getElementById('timelineScroll');
+        if (scrollEl) {
+          this.isSyncingScroll = true;
+          scrollEl.scrollLeft = b * Store.pxPerSec;
+          this.isSyncingScroll = false;
+        }
+        this.syncMedia(false);
+        this.renderBeatMarkers();
+        Renderer.render();
+      };
+      ruler.appendChild(pin);
+    });
+
+    const beatBtn = document.getElementById('beatToggleBtn');
+    if (beatBtn) {
+      const hasNearBeat = beats.some(b => Math.abs(Store.currentTime - b) <= 0.14);
+      beatBtn.classList.toggle('beat-active', hasNearBeat);
+    }
   },
 
   renderKeyframeMarkers() {
@@ -329,11 +413,25 @@ const Timeline = {
   renderInspector() {
     const bar = document.getElementById('inspectorBar');
     const c = Store.getSelected();
+    const beats = (Store.project && Store.project.beats) || [];
+
     if (!c) {
-      bar.innerHTML = `<div class="inspector-hint">
-        <svg class="ico" style="width:14px;height:14px;color:var(--cyan)" viewBox="0 0 24 24"><polygon points="12 2 22 12 12 22 2 12 12 2"/></svg>
-        <span>แตะเลือกคลิปบนไทม์ไลน์เพื่อปรับแต่ง ปัก Keyframe หรือใส่เอฟเฟกต์</span>
-      </div>`;
+      if (beats.length > 0) {
+        bar.innerHTML = `
+          <div class="prop-chip" style="gap:6px;border-color:rgba(244,63,94,0.4);">
+            <button type="button" class="mini-kf-btn" title="จังหวะก่อนหน้า" onclick="AudioEngine.jumpBeat(-1)">◀</button>
+            <span style="color:#fb7185;font-weight:800;">● จังหวะ ${beats.length}</span>
+            <button type="button" class="mini-kf-btn" title="จังหวะถัดไป" onclick="AudioEngine.jumpBeat(1)">▶</button>
+          </div>
+          <button type="button" class="prop-chip action-chip" onclick="AudioEngine.clearAllBeats()">ล้างจุดจังหวะ</button>
+          <span style="font-size:0.7rem;color:var(--text-dim);white-space:nowrap;">แตะจุดสีแดงบนไม้บรรทัดเพื่อกระโดดข้ามช็อต</span>
+        `;
+      } else {
+        bar.innerHTML = `<div class="inspector-hint">
+          <svg class="ico" style="width:14px;height:14px;color:var(--cyan)" viewBox="0 0 24 24"><polygon points="12 2 22 12 12 22 2 12 12 2"/></svg>
+          <span>แตะเลือกคลิปบนไทม์ไลน์ หรือกด "มาร์กจังหวะ" เพื่อปักจุดตามเพลง</span>
+        </div>`;
+      }
       return;
     }
 
@@ -352,11 +450,17 @@ const Timeline = {
     const hasChroma = c.chroma && c.chroma.enabled;
 
     if (c.track === 'main' || c.track === 'overlay') {
+      const videoAudioTools = c.mediaType === 'video' ? `
+        <button type="button" class="prop-chip action-chip" onclick="AudioEngine.extractAudioFromVideo()">แยกเสียง</button>
+        <button type="button" class="prop-chip action-chip ${c.muted ? 'chip-on' : ''}" onclick="Timeline.toggleVideoMute()">${c.muted ? 'เปิดเสียง' : 'ปิดเสียง'}</button>
+      ` : '';
+
       bar.innerHTML = `
         ${kfJumpHtml}
         <button type="button" class="prop-chip action-chip ${hasColor ? 'chip-on' : ''}" onclick="Effects.openModal('color')">ปรับสี</button>
         <button type="button" class="prop-chip action-chip ${hasFx ? 'chip-on' : ''}" onclick="Effects.openModal('fx')">เอฟเฟกต์</button>
         <button type="button" class="prop-chip action-chip ${hasChroma ? 'chip-on' : ''}" onclick="Effects.openModal('chroma')">ลบฉาก</button>
+        ${videoAudioTools}
         <div class="prop-chip">ซูม <input type="range" min="0.2" max="3" step="0.02" value="${tr.scale}" oninput="Timeline.updateTransform('scale', +this.value)"></div>
         <div class="prop-chip">แกน X <input type="range" min="-250" max="250" step="2" value="${tr.x}" oninput="Timeline.updateTransform('x', +this.value)"></div>
         <div class="prop-chip">แกน Y <input type="range" min="-350" max="350" step="2" value="${tr.y}" oninput="Timeline.updateTransform('y', +this.value)"></div>
@@ -380,7 +484,9 @@ const Timeline = {
       `;
     } else if (c.track === 'audio') {
       bar.innerHTML = `
-        <div class="prop-chip">ดัง <input type="range" min="0" max="1" step="0.05" value="${c.volume}" oninput="Timeline.updateClipProp('volume', +this.value)"></div>
+        <div class="prop-chip">ดัง <input type="range" min="0" max="1.5" step="0.05" value="${c.volume ?? 1}" oninput="Timeline.updateClipProp('volume', +this.value)"></div>
+        <div class="prop-chip">ค่อยๆ ดัง (Fade In) <input type="range" min="0" max="5" step="0.1" value="${c.fadeIn || 0}" oninput="Timeline.updateClipProp('fadeIn', +this.value)"></div>
+        <div class="prop-chip">ค่อยๆ เบา (Fade Out) <input type="range" min="0" max="5" step="0.1" value="${c.fadeOut || 0}" oninput="Timeline.updateClipProp('fadeOut', +this.value)"></div>
         <div class="prop-chip">เริ่ม(วิ) <input type="range" min="0" max="30" step="0.5" value="${c.start}" oninput="Timeline.updateClipProp('start', +this.value)"></div>
         <div class="prop-chip">ยาว(วิ) <input type="range" min="1" max="60" step="0.5" value="${c.duration}" oninput="Timeline.updateClipProp('duration', +this.value)"></div>
       `;
@@ -422,6 +528,7 @@ const Timeline = {
       Math.min(Store.totalDuration, document.getElementById('timelineScroll').scrollLeft / Store.pxPerSec)
     );
     this.syncMedia(false);
+    this.renderBeatMarkers();
     this.renderKeyframeMarkers();
     if (Store.getSelected() && Store.getSelected().keyframes && Store.getSelected().keyframes.length > 0) {
       this.renderInspector();
@@ -436,7 +543,13 @@ const Timeline = {
       if (active) {
         const targetT = (c.trimStart || 0) + (Store.currentTime - c.start) * (c.speed || 1);
         if (Math.abs(c.el.currentTime - targetT) > 0.25) c.el.currentTime = targetT;
-        if (c.mediaType === 'audio') c.el.volume = c.volume ?? 1;
+        if (c.mediaType === 'video') {
+          c.el.muted = Boolean(c.muted);
+        } else if (c.mediaType === 'audio') {
+          c.el.volume = (typeof AudioEngine !== 'undefined')
+            ? AudioEngine.getEffectiveVolume(c, Store.currentTime)
+            : Math.min(1, c.volume ?? 1);
+        }
         if (playing && c.el.paused) c.el.play().catch(() => {});
         if (!playing && !c.el.paused) c.el.pause();
       } else if (!c.el.paused) {
@@ -455,6 +568,7 @@ const Timeline = {
       requestAnimationFrame(t => this.loop(t));
     } else {
       this.syncMedia(false);
+      this.renderBeatMarkers();
       this.renderInspector();
     }
   },

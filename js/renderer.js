@@ -21,6 +21,7 @@ const Renderer = {
     const { ctx, canvas } = this;
     const t = Store.currentTime;
     ctx.filter = 'none';
+    ctx.shadowBlur = 0;
     ctx.fillStyle = '#000000';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
@@ -90,28 +91,48 @@ const Renderer = {
       ? Effects.evaluateEffectOffset(clip, Store.currentTime)
       : { dx: 0, dy: 0, dScale: 0, dRot: 0, flashAlpha: 0 };
 
-    ctx.save();
-    ctx.globalAlpha = Math.max(0, Math.min(1, tr.opacity ?? 1));
-    ctx.filter = (typeof Effects !== 'undefined') ? Effects.getCanvasFilterString(clip) : 'none';
+    const motion = (typeof Templates !== 'undefined')
+      ? Templates.evaluateTextMotion(clip, Store.currentTime)
+      : { visibleText: clip.text, offsetX: 0, offsetY: 0, scaleMult: 1, alphaMult: 1, glowBlur: 0 };
 
-    ctx.translate(canvas.width / 2 + (tr.x || 0) + fx.dx, canvas.height * 0.78 + (tr.y || 0) + fx.dy);
+    const fillCol = clip.textColor || (typeof clip.color === 'string' ? clip.color : '#ffffff');
+
+    ctx.save();
+    const baseAlpha = tr.opacity ?? 1;
+    ctx.globalAlpha = Math.max(0, Math.min(1, baseAlpha * motion.alphaMult));
+    ctx.filter = (typeof Effects !== 'undefined' && typeof clip.color === 'object')
+      ? Effects.getCanvasFilterString(clip)
+      : 'none';
+
+    ctx.translate(
+      canvas.width / 2 + (tr.x || 0) + fx.dx + motion.offsetX,
+      canvas.height * 0.78 + (tr.y || 0) + fx.dy + motion.offsetY
+    );
     ctx.rotate((((tr.rotation || 0) + fx.dRot) * Math.PI) / 180);
-    const finalScale = Math.max(0.1, (tr.scale || 1) + fx.dScale);
+    const finalScale = Math.max(0.05, ((tr.scale || 1) + fx.dScale) * motion.scaleMult);
     ctx.scale(finalScale, finalScale);
 
     const fontSize = clip.fontSize || 28;
     ctx.font = `800 ${fontSize}px system-ui, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
+
+    if (motion.glowBlur > 0 && clip.glowColor) {
+      ctx.shadowColor = clip.glowColor;
+      ctx.shadowBlur = motion.glowBlur;
+    }
+
     ctx.lineWidth = 4;
     ctx.strokeStyle = '#000000';
-    ctx.strokeText(clip.text, 0, 0);
-    ctx.fillStyle = clip.color || '#ffffff';
-    ctx.fillText(clip.text, 0, 0);
+    ctx.strokeText(motion.visibleText, 0, 0);
+    ctx.fillStyle = fillCol;
+    ctx.fillText(motion.visibleText, 0, 0);
+
+    ctx.shadowBlur = 0;
     ctx.filter = 'none';
 
     if (clip.id === Store.selectedClipId) {
-      const metrics = ctx.measureText(clip.text);
+      const metrics = ctx.measureText(clip.text || motion.visibleText);
       const bw = metrics.width + 24;
       const bh = fontSize * 1.3;
       ctx.globalAlpha = 1;

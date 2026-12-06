@@ -1,10 +1,22 @@
 const Timeline = {
   lastTick: 0,
   isSyncingScroll: false,
+  _uidCounter: 0,
 
   init() {
     Store.init();
     this.refresh();
+  },
+
+  // สร้าง id ที่ไม่ซ้ำกัน (กัน Date.now() ซ้ำเวลาเพิ่มหลายไฟล์พร้อมกัน)
+  uid(prefix) {
+    this._uidCounter = (this._uidCounter + 1) % 1000000;
+    return prefix + '_' + Date.now() + '_' + this._uidCounter;
+  },
+
+  // ตรวจว่า Animation ของโปรเจกต์โหลดจริง (ชื่อ Animation ซ้ำกับ built-in ของเบราว์เซอร์)
+  hasAnim(fnName) {
+    return typeof Animation !== 'undefined' && typeof Animation[fnName] === 'function';
   },
 
   getTrackEnd(track) {
@@ -14,7 +26,7 @@ const Timeline = {
   },
 
   initClipDefaults(clip) {
-    if (typeof Effects !== 'undefined') {
+    if (typeof Effects !== 'undefined' && typeof Effects.ensureClipProps === 'function') {
       Effects.ensureClipProps(clip);
     } else {
       clip.color = { preset: 'none', brightness: 100, contrast: 100, saturate: 100, blur: 0 };
@@ -23,71 +35,128 @@ const Timeline = {
     }
   },
 
-  importMedia(e, track) {
-    const file = e.target.files[0];
-    if (!file) return;
-    const url = URL.createObjectURL(file);
-    const isVideo = file.type.startsWith('video');
-    const startPos = track === 'main' ? this.getTrackEnd('main') : Store.currentTime;
+  // ---------- Import ----------
 
-    if (isVideo) {
-      const vid = document.createElement('video');
-      vid.src = url;
-      vid.playsInline = true;
-      vid.onloadedmetadata = () => {
-        Store.snapshot();
-        const clip = {
-          id: 'clip_' + Date.now(),
-          track,
-          mediaType: 'video',
-          name: file.name,
-          el: vid,
-          start: startPos,
-          duration: Math.min(vid.duration || 5, 120),
-          trimStart: 0,
-          speed: 1,
-          muted: false,
-          keyframes: [],
-          transform: { x: 0, y: 0, scale: track === 'overlay' ? 0.55 : 1, rotation: 0, opacity: 1 }
-        };
-        this.initClipDefaults(clip);
-        Store.clips.push(clip);
-        Store.selectedClipId = clip.id;
-        this.refresh();
-        Store.toast(`เพิ่มวิดีโอลงแทร็ก ${track}`);
-      };
-    } else {
+  detectKind(file) {
+    const type = (file.type || '').toLowerCase();
+    const name = (file.name || '').toLowerCase();
+    if (type.startsWith('video/') || /\.(mp4|m4v|mov|webm|mkv|3gp|avi)$/.test(name)) return 'video';
+    if (type.startsWith('image/') || /\.(jpg|jpeg|png|gif|webp|bmp|avif|svg|heic|heif)$/.test(name)) return 'image';
+    return 'unknown';
+  },
+
+  loadImage(url) {
+    return new Promise((resolve, reject) => {
       const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error('เปิดรูปไม่ได้ (รูปแบบไฟล์อาจไม่รองรับ เช่น HEIC)'));
       img.src = url;
-      img.onload = () => {
-        Store.snapshot();
-        const clip = {
-          id: 'clip_' + Date.now(),
-          track,
-          mediaType: 'image',
-          name: file.name,
-          el: img,
-          start: startPos,
-          duration: 3.5,
-          trimStart: 0,
-          speed: 1,
-          keyframes: [],
-          transform: { x: 0, y: 0, scale: track === 'overlay' ? 0.55 : 1, rotation: 0, opacity: 1 }
-        };
-        this.initClipDefaults(clip);
-        Store.clips.push(clip);
-        Store.selectedClipId = clip.id;
-        this.refresh();
-        Store.toast('เพิ่มรูปภาพแล้ว');
-      };
+    });
+  },
+
+  loadVideo(url) {
+    return new Promise((resolve, reject) => {
+      const vid = document.createElement('video');
+      vid.preload = 'metadata';
+      vid.playsInline = true;
+      const timer = setTimeout(() => reject(new Error('โหลดวิดีโอนานเกินไป')), 20000);
+      vid.onloadedmetadata = () => { clearTimeout(timer); resolve(vid); };
+      vid.onerror = () => { clearTimeout(timer); reject(new Error('เปิดวิดีโอไม่ได้ (รูปแบบไฟล์อาจไม่รองรับ)')); };
+      vid.src = url;
+    });
+  },
+
+  // เพิ่มคลิปเข้าไทม์ไลน์ — ถึงแม้ refresh มีปัญหา คลิปก็ยังถูกเพิ่มแล้ว
+  commitClip(clip, message) {
+    Store.snapshot();
+    Store.clips.push(clip);
+    Store.selectedClipId = clip.id;
+    try {
+      this.refresh();
+    } catch (err) {
+      console.error('Timeline.refresh error:', err);
+      Store.toast('เพิ่มคลิปแล้ว แต่แสดงผลบางส่วนผิดพลาด (ดู Console)', true);
+      return;
     }
-    e.target.value = '';
+    Store.toast(message);
+  },
+
+  async importMedia(e, track) {
+    // คัดลอกรายการไฟล์ไว้ก่อน แล้วค่อยรีเซ็ต input (การรีเซ็ตจะล้าง FileList)
+    const files = Array.from((e.target && e.target.files) || []);
+    if (e.target) e.target.value = '';
+    if (!files.length) return;
+
+    for (const file of files) {
+      try {
+        await this.importOneMedia(file, track);
+      } catch (err) {
+        console.error('importMedia error:', err);
+        Store.toast(`เพิ่ม "${file.name}" ไม่ได้: ${err && err.message ? err.message : err}`, true);
+      }
+    }
+  },
+
+  async importOneMedia(file, track) {
+    const kind = this.detectKind(file);
+    if (kind === 'unknown') throw new Error('ไม่รองรับไฟล์ชนิดนี้');
+
+    const url = URL.createObjectURL(file);
+
+    if (kind === 'video') {
+      let vid;
+      try {
+        vid = await this.loadVideo(url);
+      } catch (err) {
+        URL.revokeObjectURL(url);
+        throw err;
+      }
+      const rawDur = vid.duration;
+      const clip = {
+        id: this.uid('clip'),
+        track,
+        mediaType: 'video',
+        name: file.name,
+        el: vid,
+        start: track === 'main' ? this.getTrackEnd('main') : Store.currentTime,
+        duration: Math.min(Number.isFinite(rawDur) && rawDur > 0 ? rawDur : 5, 120),
+        trimStart: 0,
+        speed: 1,
+        muted: false,
+        keyframes: [],
+        transform: { x: 0, y: 0, scale: track === 'overlay' ? 0.55 : 1, rotation: 0, opacity: 1 }
+      };
+      this.initClipDefaults(clip);
+      this.commitClip(clip, `เพิ่มวิดีโอลงแทร็ก ${track}`);
+    } else {
+      let img;
+      try {
+        img = await this.loadImage(url);
+      } catch (err) {
+        URL.revokeObjectURL(url);
+        throw err;
+      }
+      const clip = {
+        id: this.uid('clip'),
+        track,
+        mediaType: 'image',
+        name: file.name,
+        el: img,
+        start: track === 'main' ? this.getTrackEnd('main') : Store.currentTime,
+        duration: 3.5,
+        trimStart: 0,
+        speed: 1,
+        keyframes: [],
+        transform: { x: 0, y: 0, scale: track === 'overlay' ? 0.55 : 1, rotation: 0, opacity: 1 }
+      };
+      this.initClipDefaults(clip);
+      this.commitClip(clip, 'เพิ่มรูปภาพแล้ว');
+    }
   },
 
   addText() {
-    Store.snapshot();
     const clip = {
-      id: 'txt_' + Date.now(),
+      id: this.uid('txt'),
       track: 'text',
       mediaType: 'text',
       name: 'ข้อความ',
@@ -102,42 +171,46 @@ const Timeline = {
       transform: { x: 0, y: 0, scale: 1, rotation: 0, opacity: 1 }
     };
     this.initClipDefaults(clip);
-    Store.clips.push(clip);
-    Store.selectedClipId = clip.id;
-    this.refresh();
-    Store.toast('เพิ่มข้อความแล้ว');
+    this.commitClip(clip, 'เพิ่มข้อความแล้ว');
   },
 
   importAudio(e) {
-    const file = e.target.files[0];
-    if (!file) return;
-    const url = URL.createObjectURL(file);
-    const aud = new Audio(url);
+    const file = e.target.files && e.target.files[0];
+    if (e.target) {
+      // เก็บไฟล์ไว้ในตัวแปรก่อนรีเซ็ต input
+      var picked = file;
+      e.target.value = '';
+    }
+    if (!picked) return;
+
+    const url = URL.createObjectURL(picked);
+    const aud = new Audio();
+    aud.preload = 'metadata';
     aud.onloadedmetadata = () => {
-      Store.snapshot();
       const clip = {
-        id: 'aud_' + Date.now(),
+        id: this.uid('aud'),
         track: 'audio',
         mediaType: 'audio',
-        name: file.name,
+        name: picked.name,
         el: aud,
         start: this.getTrackEnd('audio'),
-        duration: Math.min(aud.duration || 10, 180),
+        duration: Math.min(Number.isFinite(aud.duration) && aud.duration > 0 ? aud.duration : 10, 180),
         trimStart: 0,
         volume: 1,
         fadeIn: 0,
         fadeOut: 0,
         peaks: []
       };
-      Store.clips.push(clip);
-      Store.selectedClipId = clip.id;
-      this.refresh();
-      if (typeof AudioEngine !== 'undefined') {
-        AudioEngine.extractWaveform(clip, url);
+      this.commitClip(clip, 'เพิ่มแทร็กเสียงแล้ว');
+      if (typeof AudioEngine !== 'undefined' && typeof AudioEngine.extractWaveform === 'function') {
+        try { AudioEngine.extractWaveform(clip, url); } catch (err) { console.error(err); }
       }
-      Store.toast('เพิ่มแทร็กเสียงแล้ว');
     };
-    e.target.value = '';
+    aud.onerror = () => {
+      URL.revokeObjectURL(url);
+      Store.toast('เปิดไฟล์เสียงไม่ได้ (รูปแบบไฟล์อาจไม่รองรับ)', true);
+    };
+    aud.src = url;
   },
 
   splitClip() {
@@ -155,7 +228,7 @@ const Timeline = {
     clip.duration = firstDur;
 
     const clone = JSON.parse(JSON.stringify({ ...clip, el: null }));
-    clone.id = 'clip_' + Date.now();
+    clone.id = this.uid('clip');
     clone.start = t;
     clone.duration = secondDur;
     clone.trimStart = (clip.trimStart || 0) + firstDur * (clip.speed || 1);
@@ -203,10 +276,9 @@ const Timeline = {
     snapCanvas.getContext('2d').drawImage(Renderer.canvas, 0, 0);
 
     const img = new Image();
-    img.src = snapCanvas.toDataURL('image/png');
     img.onload = () => {
       const frozen = {
-        id: 'frz_' + Date.now(),
+        id: this.uid('frz'),
         track: clip.track,
         mediaType: 'image',
         name: 'Freeze Frame',
@@ -222,6 +294,8 @@ const Timeline = {
       this.refresh();
       Store.toast('สร้างเฟรมภาพนิ่ง 2 วินาทีแล้ว');
     };
+    img.onerror = () => Store.toast('สร้างเฟรมภาพนิ่งไม่ได้', true);
+    img.src = snapCanvas.toDataURL('image/png');
   },
 
   duplicateClip() {
@@ -229,11 +303,12 @@ const Timeline = {
     if (!clip) return Store.toast('เลือกคลิปที่ต้องการคัดลอกก่อน', true);
     Store.snapshot();
     const copy = JSON.parse(JSON.stringify({ ...clip, el: null }));
-    copy.id = 'dup_' + Date.now();
+    copy.id = this.uid('dup');
     copy.start = clip.start + clip.duration;
     if (clip.mediaType === 'video' && clip.el) {
       const v2 = document.createElement('video');
       v2.src = clip.el.src;
+      v2.playsInline = true;
       v2.muted = Boolean(clip.muted);
       copy.el = v2;
     } else if (clip.mediaType === 'audio' && clip.el) {
@@ -407,7 +482,7 @@ const Timeline = {
     const kfBtn = document.getElementById('kfToggleBtn');
     if (kfBtn) {
       const sel = Store.getSelected();
-      const hasNear = typeof Animation !== 'undefined' && sel ? Animation.hasKeyframeNearCurrent(sel) : null;
+      const hasNear = this.hasAnim('hasKeyframeNearCurrent') && sel ? Animation.hasKeyframeNearCurrent(sel) : null;
       kfBtn.classList.toggle('kf-active', Boolean(hasNear));
     }
   },
@@ -515,9 +590,10 @@ const Timeline = {
   updateTransform(key, val) {
     const c = Store.getSelected();
     if (!c) return;
-    if (typeof Animation !== 'undefined') {
+    if (this.hasAnim('onTransformInput')) {
       Animation.onTransformInput(c, key, val);
     } else {
+      if (!c.transform) c.transform = { x: 0, y: 0, scale: 1, rotation: 0, opacity: 1 };
       c.transform[key] = val;
       Renderer.render();
     }

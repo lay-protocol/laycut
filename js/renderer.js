@@ -20,6 +20,7 @@ const Renderer = {
   render() {
     const { ctx, canvas } = this;
     const t = Store.currentTime;
+    ctx.filter = 'none';
     ctx.fillStyle = '#000000';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
@@ -42,17 +43,36 @@ const Renderer = {
     if (!clip.el) return;
     const { ctx, canvas } = this;
     const tr = this.getClipTransform(clip);
+    const fx = (typeof Effects !== 'undefined')
+      ? Effects.evaluateEffectOffset(clip, Store.currentTime)
+      : { dx: 0, dy: 0, dScale: 0, dRot: 0, flashAlpha: 0 };
+
+    const sourceEl = (typeof Effects !== 'undefined')
+      ? Effects.processVisualSource(clip)
+      : clip.el;
+    if (!sourceEl) return;
+
     ctx.save();
     ctx.globalAlpha = Math.max(0, Math.min(1, tr.opacity ?? 1));
-    ctx.translate(canvas.width / 2 + (tr.x || 0), canvas.height / 2 + (tr.y || 0));
-    ctx.rotate(((tr.rotation || 0) * Math.PI) / 180);
+    ctx.filter = (typeof Effects !== 'undefined') ? Effects.getCanvasFilterString(clip) : 'none';
+
+    ctx.translate(canvas.width / 2 + (tr.x || 0) + fx.dx, canvas.height / 2 + (tr.y || 0) + fx.dy);
+    ctx.rotate((((tr.rotation || 0) + fx.dRot) * Math.PI) / 180);
 
     const iw = clip.el.videoWidth || clip.el.width || canvas.width;
     const ih = clip.el.videoHeight || clip.el.height || canvas.height;
-    const scale = Math.min(canvas.width / iw, canvas.height / ih) * (tr.scale || 1);
+    const finalScale = Math.max(0.05, (tr.scale || 1) + fx.dScale);
+    const scale = Math.min(canvas.width / iw, canvas.height / ih) * finalScale;
     const dw = iw * scale;
     const dh = ih * scale;
-    ctx.drawImage(clip.el, -dw / 2, -dh / 2, dw, dh);
+
+    ctx.drawImage(sourceEl, -dw / 2, -dh / 2, dw, dh);
+    ctx.filter = 'none';
+
+    if (fx.flashAlpha > 0) {
+      ctx.fillStyle = `rgba(255, 255, 255, ${fx.flashAlpha})`;
+      ctx.fillRect(-dw / 2, -dh / 2, dw, dh);
+    }
 
     if (clip.id === Store.selectedClipId) {
       ctx.globalAlpha = 1;
@@ -66,11 +86,18 @@ const Renderer = {
   drawTextClip(clip) {
     const { ctx, canvas } = this;
     const tr = this.getClipTransform(clip);
+    const fx = (typeof Effects !== 'undefined')
+      ? Effects.evaluateEffectOffset(clip, Store.currentTime)
+      : { dx: 0, dy: 0, dScale: 0, dRot: 0, flashAlpha: 0 };
+
     ctx.save();
     ctx.globalAlpha = Math.max(0, Math.min(1, tr.opacity ?? 1));
-    ctx.translate(canvas.width / 2 + (tr.x || 0), canvas.height * 0.78 + (tr.y || 0));
-    ctx.rotate(((tr.rotation || 0) * Math.PI) / 180);
-    ctx.scale(tr.scale || 1, tr.scale || 1);
+    ctx.filter = (typeof Effects !== 'undefined') ? Effects.getCanvasFilterString(clip) : 'none';
+
+    ctx.translate(canvas.width / 2 + (tr.x || 0) + fx.dx, canvas.height * 0.78 + (tr.y || 0) + fx.dy);
+    ctx.rotate((((tr.rotation || 0) + fx.dRot) * Math.PI) / 180);
+    const finalScale = Math.max(0.1, (tr.scale || 1) + fx.dScale);
+    ctx.scale(finalScale, finalScale);
 
     const fontSize = clip.fontSize || 28;
     ctx.font = `800 ${fontSize}px system-ui, sans-serif`;
@@ -81,6 +108,7 @@ const Renderer = {
     ctx.strokeText(clip.text, 0, 0);
     ctx.fillStyle = clip.color || '#ffffff';
     ctx.fillText(clip.text, 0, 0);
+    ctx.filter = 'none';
 
     if (clip.id === Store.selectedClipId) {
       const metrics = ctx.measureText(clip.text);

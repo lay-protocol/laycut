@@ -1,67 +1,444 @@
-const Renderer = {
-  canvas: document.getElementById('previewCanvas'),
-  ctx: document.getElementById('previewCanvas').getContext('2d'),
+const Timeline = {
+  lastTick: 0,
+  isSyncingScroll: false,
 
-  applyAspectRatio(ratio) {
-    const map = { '9:16': [360, 640], '16:9': [640, 360], '1:1': [480, 480], '4:3': [480, 360] };
-    const [w, h] = map[ratio] || [360, 640];
-    this.canvas.width = w;
-    this.canvas.height = h;
-    this.render();
+  init() {
+    Store.init();
+    this.refresh();
   },
-  render() {
-    const { ctx, canvas } = this;
-    const t = Store.currentTime;
-    ctx.fillStyle = '#000000';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    const mainClip = Store.clips.find(c => c.track === 'main' && t >= c.start && t < c.start + c.duration);
-    if (mainClip) this.drawVisualClip(mainClip);
-
-    Store.clips.filter(c => c.track === 'overlay' && t >= c.start && t < c.start + c.duration).forEach(ov => this.drawVisualClip(ov));
-    Store.clips.filter(c => c.track === 'text' && t >= c.start && t < c.start + c.duration).forEach(tx => this.drawTextClip(tx));
-
-    document.getElementById('curTimeText').textContent = this.formatTime(t);
-    document.getElementById('totTimeText').textContent = this.formatTime(Store.totalDuration);
+  getTrackEnd(track) {
+    return Store.clips
+      .filter(c => c.track === track)
+      .reduce((max, c) => Math.max(max, c.start + c.duration), 0);
   },
-  drawVisualClip(clip) {
-    if (!clip.el) return;
-    const { ctx, canvas } = this;
-    const tr = clip.transform || { x: 0, y: 0, scale: 1, rotation: 0, opacity: 1 };
-    ctx.save();
-    ctx.globalAlpha = tr.opacity ?? 1;
-    ctx.translate(canvas.width / 2 + (tr.x || 0), canvas.height / 2 + (tr.y || 0));
-    ctx.rotate(((tr.rotation || 0) * Math.PI) / 180);
 
-    const iw = clip.el.videoWidth || clip.el.width || canvas.width;
-    const ih = clip.el.videoHeight || clip.el.height || canvas.height;
-    const scale = Math.min(canvas.width / iw, canvas.height / ih) * (tr.scale || 1);
-    const dw = iw * scale, dh = ih * scale;
-    ctx.drawImage(clip.el, -dw / 2, -dh / 2, dw, dh);
+  importMedia(e, track) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    const isVideo = file.type.startsWith('video');
+    const startPos = track === 'main' ? this.getTrackEnd('main') : Store.currentTime;
 
-    if (clip.id === Store.selectedClipId) {
-      ctx.strokeStyle = '#00f0ff'; ctx.lineWidth = 2; ctx.strokeRect(-dw / 2, -dh / 2, dw, dh);
+    if (isVideo) {
+      const vid = document.createElement('video');
+      vid.src = url;
+      vid.playsInline = true;
+      vid.onloadedmetadata = () => {
+        Store.snapshot();
+        const clip = {
+          id: 'clip_' + Date.now(),
+          track,
+          mediaType: 'video',
+          name: file.name,
+          el: vid,
+          start: startPos,
+          duration: Math.min(vid.duration || 5, 120),
+          trimStart: 0,
+          speed: 1,
+          keyframes: [],
+          transform: { x: 0, y: 0, scale: track === 'overlay' ? 0.55 : 1, rotation: 0, opacity: 1 }
+        };
+        Store.clips.push(clip);
+        Store.selectedClipId = clip.id;
+        this.refresh();
+        Store.toast(`เพิ่มวิดีโอลงแทร็ก ${track}`);
+      };
+    } else {
+      const img = new Image();
+      img.src = url;
+      img.onload = () => {
+        Store.snapshot();
+        const clip = {
+          id: 'clip_' + Date.now(),
+          track,
+          mediaType: 'image',
+          name: file.name,
+          el: img,
+          start: startPos,
+          duration: 3.5,
+          trimStart: 0,
+          speed: 1,
+          keyframes: [],
+          transform: { x: 0, y: 0, scale: track === 'overlay' ? 0.55 : 1, rotation: 0, opacity: 1 }
+        };
+        Store.clips.push(clip);
+        Store.selectedClipId = clip.id;
+        this.refresh();
+        Store.toast('เพิ่มรูปภาพแล้ว');
+      };
     }
-    ctx.restore();
+    e.target.value = '';
   },
-  drawTextClip(clip) {
-    const { ctx, canvas } = this;
-    const tr = clip.transform || { x: 0, y: 0, scale: 1, rotation: 0, opacity: 1 };
-    ctx.save();
-    ctx.globalAlpha = tr.opacity ?? 1;
-    ctx.translate(canvas.width / 2 + (tr.x || 0), canvas.height * 0.78 + (tr.y || 0));
-    ctx.rotate(((tr.rotation || 0) * Math.PI) / 180);
-    ctx.scale(tr.scale || 1, tr.scale || 1);
-    ctx.font = `800 ${clip.fontSize || 28}px system-ui, sans-serif`;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.lineWidth = 4; ctx.strokeStyle = '#000000'; ctx.strokeText(clip.text, 0, 0);
-    ctx.fillStyle = clip.color || '#ffffff'; ctx.fillText(clip.text, 0, 0);
-    ctx.restore();
+
+  addText() {
+    Store.snapshot();
+    const clip = {
+      id: 'txt_' + Date.now(),
+      track: 'text',
+      mediaType: 'text',
+      name: 'ข้อความ',
+      text: 'LAYCUT STUDIO',
+      color: '#ffffff',
+      fontSize: 30,
+      start: Store.currentTime,
+      duration: 3.0,
+      keyframes: [],
+      transform: { x: 0, y: 0, scale: 1, rotation: 0, opacity: 1 }
+    };
+    Store.clips.push(clip);
+    Store.selectedClipId = clip.id;
+    this.refresh();
+    Store.toast('เพิ่มข้อความแล้ว');
   },
-  formatTime(sec) {
-    const m = String(Math.floor(sec / 60)).padStart(2, '0');
-    const s = (sec % 60).toFixed(1).padStart(4, '0');
-    return `${m}:${s}`;
+
+  importAudio(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const aud = new Audio(URL.createObjectURL(file));
+    aud.onloadedmetadata = () => {
+      Store.snapshot();
+      const clip = {
+        id: 'aud_' + Date.now(),
+        track: 'audio',
+        mediaType: 'audio',
+        name: file.name,
+        el: aud,
+        start: this.getTrackEnd('audio'),
+        duration: Math.min(aud.duration || 10, 180),
+        trimStart: 0,
+        volume: 1
+      };
+      Store.clips.push(clip);
+      Store.selectedClipId = clip.id;
+      this.refresh();
+      Store.toast('เพิ่มแทร็กเสียงแล้ว');
+    };
+    e.target.value = '';
+  },
+
+  splitClip() {
+    const clip = Store.getSelected();
+    if (!clip) return Store.toast('แตะเลือกคลิปที่ต้องการแบ่งก่อน', true);
+    const t = Store.currentTime;
+    if (t <= clip.start + 0.1 || t >= clip.start + clip.duration - 0.1) {
+      return Store.toast('เลื่อนเส้นสีขาวไปตรงจุดที่ต้องการแบ่งก่อน', true);
+    }
+
+    Store.snapshot();
+    const firstDur = t - clip.start;
+    const secondDur = clip.duration - firstDur;
+    clip.duration = firstDur;
+
+    const clone = JSON.parse(JSON.stringify({ ...clip, el: null }));
+    clone.id = 'clip_' + Date.now();
+    clone.start = t;
+    clone.duration = secondDur;
+    clone.trimStart = (clip.trimStart || 0) + firstDur * (clip.speed || 1);
+
+    if (clip.keyframes && clip.keyframes.length > 0) {
+      clone.keyframes = clip.keyframes
+        .filter(k => k.time >= firstDur)
+        .map(k => ({ ...k, id: 'kf_' + Date.now() + Math.random(), time: Number((k.time - firstDur).toFixed(2)) }));
+      clip.keyframes = clip.keyframes.filter(k => k.time < firstDur);
+    }
+
+    if (clip.mediaType === 'video' && clip.el) {
+      const v2 = document.createElement('video');
+      v2.src = clip.el.src;
+      v2.playsInline = true;
+      clone.el = v2;
+    } else if (clip.mediaType === 'audio' && clip.el) {
+      clone.el = new Audio(clip.el.src);
+    } else {
+      clone.el = clip.el;
+    }
+
+    Store.clips.push(clone);
+    Store.selectedClipId = clone.id;
+    this.refresh();
+    Store.toast('แบ่งฉากเรียบร้อย');
+  },
+
+  freezeClip() {
+    const clip = Store.getSelected();
+    if (!clip || (clip.mediaType !== 'video' && clip.mediaType !== 'image')) {
+      return Store.toast('เลือกคลิปวิดีโอหรือรูปภาพก่อนหยุดภาพ', true);
+    }
+    Store.snapshot();
+    const snapCanvas = document.createElement('canvas');
+    snapCanvas.width = Renderer.canvas.width;
+    snapCanvas.height = Renderer.canvas.height;
+    snapCanvas.getContext('2d').drawImage(Renderer.canvas, 0, 0);
+
+    const img = new Image();
+    img.src = snapCanvas.toDataURL('image/png');
+    img.onload = () => {
+      const frozen = {
+        id: 'frz_' + Date.now(),
+        track: clip.track,
+        mediaType: 'image',
+        name: 'Freeze Frame',
+        el: img,
+        start: Store.currentTime,
+        duration: 2.0,
+        keyframes: [],
+        transform: { x: 0, y: 0, scale: 1, rotation: 0, opacity: 1 }
+      };
+      Store.clips.push(frozen);
+      Store.selectedClipId = frozen.id;
+      this.refresh();
+      Store.toast('สร้างเฟรมภาพนิ่ง 2 วินาทีแล้ว');
+    };
+  },
+
+  duplicateClip() {
+    const clip = Store.getSelected();
+    if (!clip) return Store.toast('เลือกคลิปที่ต้องการคัดลอกก่อน', true);
+    Store.snapshot();
+    const copy = JSON.parse(JSON.stringify({ ...clip, el: null }));
+    copy.id = 'dup_' + Date.now();
+    copy.start = clip.start + clip.duration;
+    if (clip.mediaType === 'video' && clip.el) {
+      const v2 = document.createElement('video');
+      v2.src = clip.el.src;
+      copy.el = v2;
+    } else {
+      copy.el = clip.el;
+    }
+    Store.clips.push(copy);
+    Store.selectedClipId = copy.id;
+    this.refresh();
+    Store.toast('คัดลอกคลิปแล้ว');
+  },
+
+  deleteClip() {
+    const clip = Store.getSelected();
+    if (!clip) return Store.toast('เลือกคลิปที่ต้องการลบก่อน', true);
+    Store.snapshot();
+    if (clip.el && clip.el.pause) clip.el.pause();
+    Store.clips = Store.clips.filter(c => c.id !== clip.id);
+    Store.selectedClipId = null;
+    this.refresh();
+    Store.toast('ลบคลิปออกจากไทม์ไลน์แล้ว');
+  },
+
+  zoom(delta) {
+    Store.pxPerSec = Math.max(25, Math.min(180, Store.pxPerSec + delta));
+    this.refresh();
+  },
+
+  refresh() {
+    Store.totalDuration = Math.max(10, ...Store.clips.map(c => c.start + c.duration + 2));
+    document.getElementById('timelineInner').style.width = (Store.totalDuration * Store.pxPerSec) + 'px';
+
+    const ruler = document.getElementById('timelineRuler');
+    ruler.innerHTML = '';
+    for (let s = 0; s <= Math.ceil(Store.totalDuration); s++) {
+      const tick = document.createElement('div');
+      tick.className = 'ruler-tick';
+      tick.style.left = (s * Store.pxPerSec) + 'px';
+      tick.textContent = s + 's';
+      ruler.appendChild(tick);
+    }
+
+    ['text', 'overlay', 'main', 'audio'].forEach(t => {
+      document.getElementById('lane-' + t).querySelectorAll('.clip-block').forEach(el => el.remove());
+    });
+
+    Store.clips.forEach(c => {
+      const el = document.createElement('div');
+      el.className = `clip-block ${c.track} ${c.id === Store.selectedClipId ? 'selected' : ''}`;
+      el.dataset.clipId = c.id;
+      el.style.left = (c.start * Store.pxPerSec) + 'px';
+      el.style.width = Math.max(26, c.duration * Store.pxPerSec) + 'px';
+
+      const labelSpan = document.createElement('span');
+      labelSpan.style.pointerEvents = 'none';
+      labelSpan.textContent = c.text || c.name;
+      el.appendChild(labelSpan);
+
+      el.onclick = (ev) => {
+        ev.stopPropagation();
+        Store.selectedClipId = c.id;
+        this.refresh();
+      };
+      document.getElementById('lane-' + c.track).appendChild(el);
+    });
+
+    this.renderKeyframeMarkers();
+    this.renderInspector();
+    this.syncMedia(false);
+    Renderer.render();
+  },
+
+  renderKeyframeMarkers() {
+    document.querySelectorAll('.kf-diamond').forEach(el => el.remove());
+    Store.clips.forEach(c => {
+      if (!c.keyframes || c.keyframes.length === 0) return;
+      const block = document.querySelector(`.clip-block[data-clip-id="${c.id}"]`);
+      if (!block) return;
+
+      const localT = Store.currentTime - c.start;
+      c.keyframes.forEach(kf => {
+        const dot = document.createElement('div');
+        const isCurrent = c.id === Store.selectedClipId && Math.abs(localT - kf.time) <= 0.09;
+        dot.className = 'kf-diamond' + (isCurrent ? ' active' : '');
+        dot.style.left = Math.max(4, kf.time * Store.pxPerSec) + 'px';
+        block.appendChild(dot);
+      });
+    });
+
+    const kfBtn = document.getElementById('kfToggleBtn');
+    if (kfBtn) {
+      const sel = Store.getSelected();
+      const hasNear = typeof Animation !== 'undefined' && sel ? Animation.hasKeyframeNearCurrent(sel) : null;
+      kfBtn.classList.toggle('kf-active', Boolean(hasNear));
+    }
+  },
+
+  renderInspector() {
+    const bar = document.getElementById('inspectorBar');
+    const c = Store.getSelected();
+    if (!c) {
+      bar.innerHTML = `<div class="inspector-hint">
+        <svg class="ico" style="width:14px;height:14px;color:var(--cyan)" viewBox="0 0 24 24"><polygon points="12 2 22 12 12 22 2 12 12 2"/></svg>
+        <span>แตะเลือกคลิปบนไทม์ไลน์เพื่อปรับแต่ง หรือปัก Keyframe (◆)</span>
+      </div>`;
+      return;
+    }
+
+    const tr = Renderer.getClipTransform(c);
+    const kfCount = (c.keyframes && c.keyframes.length) || 0;
+    const kfJumpHtml = kfCount > 0 ? `
+      <div class="prop-chip" style="gap:5px;border-color:rgba(0,240,255,0.35);">
+        <button type="button" class="mini-kf-btn" title="จุดก่อนหน้า" onclick="Animation.jumpKeyframe(-1)">◀</button>
+        <span style="color:var(--cyan);font-weight:800;">◆ ${kfCount}</span>
+        <button type="button" class="mini-kf-btn" title="จุดถัดไป" onclick="Animation.jumpKeyframe(1)">▶</button>
+      </div>
+    ` : '';
+
+    if (c.track === 'main' || c.track === 'overlay') {
+      bar.innerHTML = `
+        ${kfJumpHtml}
+        <div class="prop-chip">ซูม <input type="range" min="0.2" max="3" step="0.02" value="${tr.scale}" oninput="Timeline.updateTransform('scale', +this.value)"></div>
+        <div class="prop-chip">แกน X <input type="range" min="-250" max="250" step="2" value="${tr.x}" oninput="Timeline.updateTransform('x', +this.value)"></div>
+        <div class="prop-chip">แกน Y <input type="range" min="-350" max="350" step="2" value="${tr.y}" oninput="Timeline.updateTransform('y', +this.value)"></div>
+        <div class="prop-chip">หมุน <input type="range" min="-180" max="180" step="2" value="${tr.rotation}" oninput="Timeline.updateTransform('rotation', +this.value)"></div>
+        <div class="prop-chip">โปร่งแสง <input type="range" min="0" max="1" step="0.02" value="${tr.opacity ?? 1}" oninput="Timeline.updateTransform('opacity', +this.value)"></div>
+        <div class="prop-chip">เร็ว <input type="range" min="0.25" max="3" step="0.25" value="${c.speed || 1}" oninput="Timeline.updateSpeed(+this.value)"></div>
+        <div class="prop-chip">ยาว(วิ) <input type="range" min="0.5" max="30" step="0.5" value="${c.duration}" oninput="Timeline.updateClipProp('duration', +this.value)"></div>
+      `;
+    } else if (c.track === 'text') {
+      bar.innerHTML = `
+        ${kfJumpHtml}
+        <div class="prop-chip"><input type="text" value="${c.text}" oninput="Timeline.updateClipProp('text', this.value)"></div>
+        <div class="prop-chip">สี <input type="color" value="${c.color}" oninput="Timeline.updateClipProp('color', this.value)"></div>
+        <div class="prop-chip">ขนาด <input type="range" min="16" max="72" value="${c.fontSize}" oninput="Timeline.updateClipProp('fontSize', +this.value)"></div>
+        <div class="prop-chip">แกน X <input type="range" min="-220" max="220" step="2" value="${tr.x}" oninput="Timeline.updateTransform('x', +this.value)"></div>
+        <div class="prop-chip">แกน Y <input type="range" min="-400" max="140" step="2" value="${tr.y}" oninput="Timeline.updateTransform('y', +this.value)"></div>
+        <div class="prop-chip">หมุน <input type="range" min="-180" max="180" step="2" value="${tr.rotation}" oninput="Timeline.updateTransform('rotation', +this.value)"></div>
+        <div class="prop-chip">โปร่งแสง <input type="range" min="0" max="1" step="0.02" value="${tr.opacity ?? 1}" oninput="Timeline.updateTransform('opacity', +this.value)"></div>
+        <div class="prop-chip">ยาว(วิ) <input type="range" min="0.5" max="20" step="0.5" value="${c.duration}" oninput="Timeline.updateClipProp('duration', +this.value)"></div>
+      `;
+    } else if (c.track === 'audio') {
+      bar.innerHTML = `
+        <div class="prop-chip">ดัง <input type="range" min="0" max="1" step="0.05" value="${c.volume}" oninput="Timeline.updateClipProp('volume', +this.value)"></div>
+        <div class="prop-chip">เริ่ม(วิ) <input type="range" min="0" max="30" step="0.5" value="${c.start}" oninput="Timeline.updateClipProp('start', +this.value)"></div>
+        <div class="prop-chip">ยาว(วิ) <input type="range" min="1" max="60" step="0.5" value="${c.duration}" oninput="Timeline.updateClipProp('duration', +this.value)"></div>
+      `;
+    }
+  },
+
+  updateClipProp(key, val) {
+    const c = Store.getSelected();
+    if (c) {
+      c[key] = val;
+      this.refresh();
+    }
+  },
+
+  updateTransform(key, val) {
+    const c = Store.getSelected();
+    if (!c) return;
+    if (typeof Animation !== 'undefined') {
+      Animation.onTransformInput(c, key, val);
+    } else {
+      c.transform[key] = val;
+      Renderer.render();
+    }
+  },
+
+  updateSpeed(newSpeed) {
+    const c = Store.getSelected();
+    if (!c) return;
+    c.duration *= (c.speed || 1) / newSpeed;
+    c.speed = newSpeed;
+    if (c.el && c.mediaType === 'video') c.el.playbackRate = newSpeed;
+    this.refresh();
+  },
+
+  handleScroll() {
+    if (this.isSyncingScroll) return;
+    Store.currentTime = Math.max(
+      0,
+      Math.min(Store.totalDuration, document.getElementById('timelineScroll').scrollLeft / Store.pxPerSec)
+    );
+    this.syncMedia(false);
+    this.renderKeyframeMarkers();
+    if (Store.getSelected() && Store.getSelected().keyframes && Store.getSelected().keyframes.length > 0) {
+      this.renderInspector();
+    }
+    Renderer.render();
+  },
+
+  syncMedia(playing) {
+    Store.clips.forEach(c => {
+      if (!c.el || (c.mediaType !== 'video' && c.mediaType !== 'audio')) return;
+      const active = Store.currentTime >= c.start && Store.currentTime < c.start + c.duration;
+      if (active) {
+        const targetT = (c.trimStart || 0) + (Store.currentTime - c.start) * (c.speed || 1);
+        if (Math.abs(c.el.currentTime - targetT) > 0.25) c.el.currentTime = targetT;
+        if (c.mediaType === 'audio') c.el.volume = c.volume ?? 1;
+        if (playing && c.el.paused) c.el.play().catch(() => {});
+        if (!playing && !c.el.paused) c.el.pause();
+      } else if (!c.el.paused) {
+        c.el.pause();
+      }
+    });
+  },
+
+  togglePlay() {
+    Store.isPlaying = !Store.isPlaying;
+    document.getElementById('playBtn').textContent = Store.isPlaying ? '⏸' : '▶';
+    if (Store.isPlaying) {
+      if (Store.currentTime >= Store.totalDuration - 0.1) Store.currentTime = 0;
+      this.lastTick = performance.now();
+      this.syncMedia(true);
+      requestAnimationFrame(t => this.loop(t));
+    } else {
+      this.syncMedia(false);
+      this.renderInspector();
+    }
+  },
+
+  loop(now) {
+    if (!Store.isPlaying) return;
+    const dt = (now - this.lastTick) / 1000;
+    this.lastTick = now;
+    Store.currentTime += dt;
+    if (Store.currentTime >= Store.totalDuration) {
+      Store.currentTime = 0;
+      this.togglePlay();
+      return;
+    }
+    this.isSyncingScroll = true;
+    document.getElementById('timelineScroll').scrollLeft = Store.currentTime * Store.pxPerSec;
+    this.isSyncingScroll = false;
+    this.syncMedia(true);
+    Renderer.render();
+    requestAnimationFrame(t => this.loop(t));
   }
 };
 
+document.addEventListener('DOMContentLoaded', () => Timeline.init());
